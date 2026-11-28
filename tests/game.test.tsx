@@ -94,10 +94,10 @@ describe('gameplay migration baseline', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Puzzle settings'}));
         const select = screen.getByLabelText('Difficulty');
         expect(screen.queryByRole('slider')).toBeNull();
-        for (const [difficulty, maximum] of [['0', '37'], ['1', '29'], ['2', '28'], ['4', '28']]) {
+        for (const [difficulty, minimum, maximum] of [['0', '21', '37'], ['1', '21', '29'], ['2', '18', '28'], ['4', '18', '28']]) {
             fireEvent.change(select, {target: {value: difficulty}});
             const slider = screen.getByRole('slider');
-            expect(slider.getAttribute('min')).toBe('21');
+            expect(slider.getAttribute('min')).toBe(minimum);
             expect(slider.getAttribute('max')).toBe(maximum);
         }
         fireEvent.change(select, {target: {value: '3'}});
@@ -620,14 +620,24 @@ it('keeps the touch keypad mounted for entries, notes and erasing', async () => 
         expect(cell.readOnly).toBe(true);
         expect(cell.inputMode).toBe('none');
         const pad = screen.getByRole('group', {name: 'Number pad'});
+        const erase = screen.getByRole('button', {name: 'Erase number'}) as HTMLButtonElement;
+        expect(erase.disabled).toBe(true);
+        fireEvent.click(erase);
+        expect((screen.getByRole('button', {name: /undo/i}) as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(screen.getByRole('button', {name: 'Notes mode'}));
+        expect(screen.getByRole('group', {name: 'Note digits'})).toBe(pad);
+        expect(erase.disabled).toBe(true);
+        fireEvent.click(screen.getByRole('button', {name: 'Toggle note 4'}));
+        expect(screen.getByRole('button', {name: 'Toggle note 4'}).getAttribute('aria-pressed')).toBe('true');
+        expect(cell.value).toBe('');
+        expect(erase.disabled).toBe(false);
+        fireEvent.click(erase);
+        expect(erase.disabled).toBe(true);
+        expect((screen.getByRole('button', {name: /undo/i}) as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(screen.getByRole('button', {name: 'Notes mode'}));
         fireEvent.click(screen.getByRole('button', {name: 'Enter 4'}));
         expect(cell.value).toBe('4');
         fireEvent.click(screen.getByRole('button', {name: 'Erase number'}));
-        expect(cell.value).toBe('');
-        fireEvent.click(screen.getByRole('button', {name: 'Notes mode'}));
-        expect(screen.getByRole('group', {name: 'Note digits'})).toBe(pad);
-        fireEvent.click(screen.getByRole('button', {name: 'Toggle note 4'}));
-        expect(screen.getByRole('button', {name: 'Toggle note 4'}).getAttribute('aria-pressed')).toBe('true');
         expect(cell.value).toBe('');
     } finally {window.matchMedia = original;}
 });

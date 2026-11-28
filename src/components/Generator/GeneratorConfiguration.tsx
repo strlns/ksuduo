@@ -18,13 +18,14 @@ interface GeneratorConfigurationProps {
     difficultyOfCurrentPuzzle: DIFFICULTY_LEVEL
 }
 
-const MIN_CLUES = MINIMUM_CLUES + 4;
 
 const MAXIMUM_CLUES_EASY = Math.min(BOARD_SIZE, Math.floor(BOARD_SIZE / 2 - 3));
 const MAXIMUM_CLUES_MEDIUM = Math.min(BOARD_SIZE, Math.floor(BOARD_SIZE / 3 + 2));
 const MAXIMUM_CLUES_HARD = 28;
 
 export default (props: GeneratorConfigurationProps) => {
+    const advanced = props.difficulty === DIFFICULTY_LEVEL.HARD || props.difficulty === DIFFICULTY_LEVEL.EXTRA_HARD;
+    const minClues = advanced ? MINIMUM_CLUES + 1 : MINIMUM_CLUES + 4;
     let MAX_CLUES = MAXIMUM_CLUES_MEDIUM;
     switch (props.difficulty) {
         case DIFFICULTY_LEVEL.EASY:
@@ -39,7 +40,7 @@ export default (props: GeneratorConfigurationProps) => {
             break;
     }
 
-    const marks = intRange(MIN_CLUES, MAX_CLUES, Math.ceil((MAX_CLUES - MIN_CLUES) / 4), true).map(
+    const marks = intRange(minClues, MAX_CLUES, Math.ceil((MAX_CLUES - minClues) / 4), true).map(
         value => ({
             value,
             label: value
@@ -67,9 +68,9 @@ export default (props: GeneratorConfigurationProps) => {
                  */
                 //@ts-ignore
                 props.setNumberOfClues(MAX_CLUES);
-            } else if (props.numberOfClues < MIN_CLUES) {
+            } else if (props.numberOfClues < minClues) {
                 //@ts-ignore
-                props.setNumberOfClues(MIN_CLUES);
+                props.setNumberOfClues(minClues);
             }
         }, [
             props.difficulty
@@ -77,10 +78,10 @@ export default (props: GeneratorConfigurationProps) => {
     )
 
     const showMinClueInfo = () => {
-        return props.numberOfClues <= MIN_CLUES + 3 &&
+        return props.numberOfClues <= minClues + 3 &&
             //hide warning if the specified number of hints was achieved.
             (
-                props.numberOfFilledCellsInCurrentPuzzle >= props.numberOfClues ||
+                props.numberOfFilledCellsInCurrentPuzzle > props.numberOfClues ||
                 props.difficulty !== props.difficultyOfCurrentPuzzle
             )
     }
@@ -119,7 +120,7 @@ export default (props: GeneratorConfigurationProps) => {
                                      value={props.numberOfClues}
                                      step={1}
                                      valueLabelDisplay={"auto"}
-                                     min={MIN_CLUES}
+                                     min={minClues}
                                      max={MAX_CLUES}
                                      onChange={(event, value) => props.setNumberOfClues(value as number)}
                 /></fieldset> : null}
@@ -130,8 +131,6 @@ export default (props: GeneratorConfigurationProps) => {
                     Generating sudokus with a few hints and/or high difficulty can take some time.
                     <br/>
                     After trying for a while, the generator might accept a sudoku with more hints than specified.
-                    The minimum number of hints for a solvable sudoku has been proven to be 17.
-                    But puzzles like that are not in the scope of this generator.
                 </Typography>
             </Box>
         </ThemeProvider>
