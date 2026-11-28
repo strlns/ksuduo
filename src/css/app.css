@@ -767,3 +767,56 @@ body { background-attachment: fixed; }
 .ocean-picker label:has(:checked) { border-color: var(--ocean-accent); }
 .ocean-picker label:has(:focus-visible) { outline: 2px solid #ffe3a0; outline-offset: 1px; }
 .ocean-swatch { width: .95rem; height: .95rem; flex: none; border-radius: 50%; }
+
+.phone-game-shell, .game-scroll-area { display: contents; }
+.game-section-links { display: none; }
+
+@media (max-width: 599px) {
+    /* Only the content pane scrolls. The dock remains reachable while reading
+       a long hint or using controls below the keypad. */
+    .phone-game-shell {
+        position: fixed;
+        inset: 0 0 auto;
+        height: 100vh;
+        height: 100svh;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+    .game-scroll-area {
+        display: block;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scroll-snap-type: y proximity;
+        scroll-padding-block: .4rem;
+        padding: .4rem max(.65rem, env(safe-area-inset-right)) .4rem max(.65rem, env(safe-area-inset-left));
+    }
+    .gameplay-area { display: flow-root; min-height: 0; }
+    .gameplay-area > .explainer-slot { margin-block-start: 0; }
+    .gameplay-area > .explainer-slot, .game-controls { scroll-snap-align: start; }
+    .game-section-links {
+        display: flex;
+        justify-content: space-around;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--ocean-panel, #102734);
+        border-top: 1px solid var(--ocean-grid, #57727d);
+    }
+    .game-section-links a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        flex: 1;
+        min-height: 44px;
+        color: var(--ocean-accent, #76dbcf);
+        font-size: .85rem;
+        text-decoration: underline;
+        text-underline-offset: .16em;
+    }
+    .game-section-links a:focus-visible { outline: 2px solid #ffe3a0; outline-offset: -3px; }
+    /* Free scrolling for expanded text and short landscape windows. */
+    .game-scroll-area:has(.explainer-expanded) { scroll-snap-type: none; }
+}
+@media (max-height: 520px) {
+    .game-scroll-area { scroll-snap-type: none; }
+}

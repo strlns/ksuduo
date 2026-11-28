@@ -769,7 +769,9 @@ export const Game = (props: GameProps) => {
   return (
     <Container style={{ padding: 0 }}>
       <MessageQueue messages={state.gameMessages}/>
-      <div className="gameplay-area">
+      <div className="phone-game-shell">
+      <div className="game-scroll-area">
+      <div className="gameplay-area" id="play-board" tabIndex={-1}>
       {!sideBySide && hintAssistant}
       <Grid
         container
@@ -860,7 +862,7 @@ export const Game = (props: GameProps) => {
         </Grid>
         {sideBySide && hintAssistant}
         <Grid
-          className="game-controls"
+          className="game-controls" id="play-controls" tabIndex={-1}
           size="grow"
           container sx={{alignItems: "stretch", alignContent: "flex-start"}}
         >
@@ -983,6 +985,12 @@ export const Game = (props: GameProps) => {
             </PaperBox>
 
       </footer>
+      </div>
+      <nav className="game-section-links" aria-label="Game sections">
+        <a href="#play-board"><span aria-hidden="true">↑</span> Board</a>
+        <a href="#play-controls">Controls &amp; settings <span aria-hidden="true">↓</span></a>
+      </nav>
+      </div>
       <Dialog open={hintConfirmationOpen} onClose={() => setHintConfirmationOpen(false)} aria-labelledby="hint-confirm-title" maxWidth="xs" fullWidth>
         <DialogTitle id="hint-confirm-title">Add a hint?</DialogTitle>
         <DialogContent>This reveals and applies the next solving step.
