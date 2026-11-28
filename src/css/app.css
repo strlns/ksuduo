@@ -647,7 +647,24 @@ a { color: #62d7e5; }
     border-radius: .5rem;
 }
 .touch-keypad button { min-height: 44px; font: inherit; touch-action: manipulation; }
-.touch-keypad button[aria-pressed="true"] { background: #236572; }
+/* Let a tap select the square without activating the browser's input editor.
+   Inputs stay in the accessibility tree and the board's roving tab order. */
+.board-with-keypad .cell .value { pointer-events: none; }
+.touch-keypad .digit-key { background-color: #19434c; }
+.touch-keypad .digit-key:nth-child(n+4) { background-color: #193e4e; }
+.touch-keypad .digit-key:nth-child(n+7) { background-color: #1b394d; }
+.touch-keypad .digit-key[data-digit="5"] { position: relative; }
+.touch-keypad .digit-key[data-digit="5"]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: .6rem;
+    border-bottom: 2px solid #80a5ab;
+    transform: translateX(-50%);
+}
+.touch-keypad .erase-key { background-color: #102e39; border-style: dashed; }
+.touch-keypad .digit-key[aria-pressed="true"] { background: #236572; }
 .touch-keypad button:disabled { opacity: .5; }
 .review-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .6rem; margin-bottom: .5rem; }
 .review-actions strong { flex-basis: 100%; text-align: center; font-size: .8rem; }
