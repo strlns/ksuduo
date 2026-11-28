@@ -13,7 +13,7 @@ body {
     margin: 0;
     position: relative;
     color: #e4f0f3;
-    background: linear-gradient(#04121b55, #04121b88), url('../assets/midnight-cyan.png') center / cover fixed, #061722;
+    background: var(--water-light, linear-gradient(#04121b55, #04121b88)), url('../assets/midnight-cyan.png') center / cover fixed, var(--ocean-water, #061722);
 }
 
 fieldset {
@@ -81,7 +81,7 @@ input::-webkit-inner-spin-button {
     display: table;
     table-layout: fixed;
     border: 2px solid;
-    border-color: #84c6c0 #0a2032 #051420 #70aead;
+    border-color: var(--ocean-rim, #84c6c0) var(--ocean-water, #0a2032) #051420 color-mix(in srgb, var(--ocean-rim, #84c6c0) 85%, black);
 }
 
 .block .row {
@@ -93,8 +93,8 @@ input::-webkit-inner-spin-button {
     display: table-cell;
     vertical-align: middle;
     text-align: center;
-    border: 1px solid #57727d;
-    background-color: #153441;
+    border: 1px solid var(--ocean-grid, #57727d);
+    background-color: var(--ocean-cell, #153441);
     position: relative;
     transition: background .5s ease, box-shadow .25s ease;
     width: 1.75rem;
@@ -138,7 +138,7 @@ input::-webkit-inner-spin-button {
 }
 
 .cell.fixed {
-    background-color: #31505b;
+    background-color: var(--ocean-given, #31505b);
 }
 
 .cell.fixed .value {
@@ -397,7 +397,7 @@ a { color: #62d7e5; }
     border-radius: .85rem;
 }
 .game-controls .MuiPaper-root:not(.about-card) {
-    background: linear-gradient(135deg, #193c46f5, #112c38f5);
+    background: linear-gradient(135deg, var(--ocean-shallows, #193c46), var(--ocean-panel, #112c38));
     box-shadow: 0 5px 16px #03151d35, inset 0 1px 0 #8dc6cd25;
     border-radius: .75rem;
 }
@@ -422,7 +422,7 @@ a { color: #62d7e5; }
 
 /* The assistant changes content inside a stable summary or reading panel. */
 .explainer-slot { min-width: 0; margin: .35rem 0; }
-.logic-step { display: grid; gap: .4rem; min-width: 0; min-height: 3.5rem; margin: 0; padding: .45rem .6rem; background: #102e39; color: #edf9fc; overflow-anchor: none; }
+.logic-step { display: grid; gap: .4rem; min-width: 0; min-height: 3.5rem; margin: 0; padding: .45rem .6rem; background: var(--ocean-panel, #102e39); color: #edf9fc; overflow-anchor: none; }
 .explainer-header { display: flex; align-items: center; justify-content: space-between; gap: .3rem; min-width: 0; }
 .explainer-heading { min-width: 0; flex: 1; }
 .explainer-heading strong { display: block; font-size: .8rem; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -643,16 +643,16 @@ a { color: #62d7e5; }
 .touch-keypad button, .hold-countdown {
     color: #dcfff5;
     background: #183e48;
-    border: 1px solid #507b84;
+    border: 1px solid color-mix(in srgb, var(--ocean-grid, #57727d) 80%, var(--ocean-rim, #84c6c0));
     border-radius: .5rem;
 }
 .touch-keypad button { min-height: 44px; font: inherit; touch-action: manipulation; }
 /* Let a tap select the square without activating the browser's input editor.
    Inputs stay in the accessibility tree and the board's roving tab order. */
 .board-with-keypad .cell .value { pointer-events: none; }
-.touch-keypad .digit-key { background-color: #19434c; }
-.touch-keypad .digit-key:nth-child(n+4) { background-color: #193e4e; }
-.touch-keypad .digit-key:nth-child(n+7) { background-color: #1b394d; }
+.touch-keypad .digit-key { background-color: color-mix(in srgb, var(--ocean-cell, #153441) 85%, var(--ocean-accent, #76dbcf)); }
+.touch-keypad .digit-key:nth-child(n+4) { background-color: color-mix(in srgb, var(--ocean-cell, #153441) 91%, var(--ocean-accent, #76dbcf)); }
+.touch-keypad .digit-key:nth-child(n+7) { background-color: color-mix(in srgb, var(--ocean-cell, #153441) 92%, var(--ocean-secondary, #b9b3d6)); }
 .touch-keypad .digit-key[data-digit="5"] { position: relative; }
 .touch-keypad .digit-key[data-digit="5"]::after {
     content: '';
@@ -663,7 +663,7 @@ a { color: #62d7e5; }
     border-bottom: 2px solid #80a5ab;
     transform: translateX(-50%);
 }
-.touch-keypad .erase-key { background-color: #102e39; border-style: dashed; }
+.touch-keypad .erase-key { background-color: var(--ocean-panel, #102e39); border-style: dashed; }
 .touch-keypad .digit-key[aria-pressed="true"] { background: #236572; }
 .touch-keypad button:disabled { opacity: .5; }
 .review-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .6rem; margin-bottom: .5rem; }
@@ -685,9 +685,9 @@ a { color: #62d7e5; }
 /* Glancing light on the pressure glass, with the grid recessed into its rim. */
 .board-card.MuiPaper-root {
     background:
-        radial-gradient(ellipse at 18% -35%, #42636a 0%, transparent 54%),
+        radial-gradient(ellipse at 18% -35%, color-mix(in srgb, var(--ocean-rim, #84c6c0) 36%, var(--ocean-panel, #102734)) 0%, transparent 54%),
         linear-gradient(118deg, transparent 8%, #8ddad509 12%, transparent 18% 25%, #8ddad508 29%, transparent 36%),
-        linear-gradient(150deg, #1e414a, #102934 65%, #193740);
+        linear-gradient(150deg, var(--ocean-shallows, #1e414a), var(--ocean-panel, #102934) 65%, var(--ocean-cell, #193740));
     box-shadow: inset 0 1px 0 #a1dbd775, inset 1px 0 0 #76b9bd40,
         inset 0 -3px 3px #061d28, 0 5px 0 #091e29, 0 12px 32px #03151d66;
 }
@@ -695,7 +695,7 @@ a { color: #62d7e5; }
     box-shadow: 0 -2px 3px #061922, 0 1px 0 #81b5b780, 0 0 0 3px #0c2631;
 }
 .board:not(.disabled) .block:has(.selected-cell) {
-    border-color: #b6e7dc #265664 #153d49 #9ad4cd;
+    border-color: color-mix(in srgb, var(--ocean-rim, #84c6c0) 65%, white) var(--ocean-given, #265664) var(--ocean-panel, #153d49) var(--ocean-rim, #9ad4cd);
 }
 .block-lighting {
     position: absolute;
@@ -722,8 +722,8 @@ a { color: #62d7e5; }
 }
 .game-controls .timer-card.MuiPaper-root {
     background:
-        repeating-radial-gradient(circle at 0% 110%, transparent 0 17px, #8affda15 17px 18px, transparent 18px 28px),
-        linear-gradient(110deg, #1c4449, #112b37 72%);
+        var(--instrument-lines, repeating-radial-gradient(circle at 0% 110%, transparent 0 17px, #8affda21 17px 18px, transparent 18px 28px)),
+        linear-gradient(110deg, var(--ocean-shallows, #1c4449), var(--ocean-panel, #112b37) 72%);
 }
 :where(.gameplay-area, .game-footer, [role="dialog"], [role="menu"]) :is(button, a, select, [tabindex]):focus-visible,
 .gameplay-area .MuiSwitch-switchBase.Mui-focusVisible,
@@ -733,3 +733,37 @@ a { color: #62d7e5; }
     outline: 2px solid #ffe3a0;
     outline-offset: -2px;
 }
+
+/* Fixed light fields on the water and etched instrument markings. */
+:root[data-ocean="kelp"] {
+    --water-light: linear-gradient(107deg, #0b281bd6 8%, #80a73942 19%, #122c24c4 31%, #637b303d 42%, #061b18db 70%);
+    --instrument-lines: repeating-radial-gradient(ellipse 40% 350% at -10% 180%, transparent 0 13px, #d3ed9e24 14px, transparent 15px 24px);
+}
+:root[data-ocean="reef"] {
+    --water-light: radial-gradient(ellipse at 85% 12%, #ae568c65, transparent 53%), linear-gradient(165deg, #353263b0, #121331c9 72%);
+    --instrument-lines: repeating-conic-gradient(from -60deg at 12% 155%, transparent 0deg 7deg, #e5bbff23 7.3deg 7.8deg, transparent 8deg 12deg);
+}
+:root[data-ocean="vent"] {
+    --water-light: radial-gradient(ellipse at 25% 100%, #b2703e65, transparent 45%), linear-gradient(155deg, #192d36b8, #080f17d9 75%);
+    --instrument-lines: repeating-radial-gradient(ellipse 48% 110% at 8% 120%, transparent 0 9px, #ffbc8026 10px, transparent 11px 19px);
+}
+body { background-attachment: fixed; }
+.ocean-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem;
+    margin: .35rem .5rem .5rem;
+    min-inline-size: 0;
+}
+.ocean-picker legend { font-size: .8rem; padding: 0 0 .25rem; }
+.ocean-picker label {
+    display: flex; align-items: center; gap: .35rem;
+    min-height: 44px; padding: .2rem .35rem;
+    border: 1px solid var(--panel-edge); border-radius: .45rem;
+    background: var(--ocean-panel); color: #e4f0f3; cursor: pointer;
+    font-size: .76rem;
+}
+.ocean-picker input { margin: 0; accent-color: var(--ocean-accent); }
+.ocean-picker label:has(:checked) { border-color: var(--ocean-accent); }
+.ocean-picker label:has(:focus-visible) { outline: 2px solid #ffe3a0; outline-offset: 1px; }
+.ocean-swatch { width: .95rem; height: .95rem; flex: none; border-radius: 50%; }

@@ -668,3 +668,20 @@ it('branches only after confirmation even when the hint assistant is hidden', as
     fireEvent.click(screen.getByRole('button', {name: 'Undo'}));
     expect(values()).toEqual(puzzle);
 });
+
+it('changes the ocean scheme independently of the game and restores it on mount', async () => {
+    localStorage.setItem('ksuduo-color-scheme', 'obsolete');
+    await startGame();
+    expect(document.documentElement.dataset.ocean).toBe('midnight');
+    const before = values();
+    fireEvent.click(screen.getByRole('button', {name: 'Puzzle settings'}));
+    await userEvent.click(screen.getByRole('radio', {name: 'Twilight Reef'}));
+    expect(document.documentElement.dataset.ocean).toBe('reef');
+    expect(values()).toEqual(before);
+    expect(mode.requests).toHaveLength(1);
+    cleanup();
+    render(<App/>);
+    expect(document.documentElement.dataset.ocean).toBe('reef');
+    fireEvent.click(screen.getByRole('button', {name: 'Puzzle settings'}));
+    expect((screen.getByRole('radio', {name: 'Twilight Reef'}) as HTMLInputElement).checked).toBe(true);
+});

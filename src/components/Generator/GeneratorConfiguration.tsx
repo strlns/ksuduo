@@ -87,29 +87,27 @@ export default (props: GeneratorConfigurationProps) => {
     }
 
     return <Box sx={{p: 1}}>
-        <ThemeProvider theme={ksuduoThemeNormal}>
-            <FormControl fullWidth={true} variant="standard">
-                <InputLabel htmlFor="generator-difficulty">Difficulty</InputLabel>
-                <NativeSelect
-                    value={props.difficulty}
-                    onChange={props.setDifficulty}
-                    inputProps={{
-                        name: 'difficulty',
-                        id: 'generator-difficulty',
-                    }}
-                >
-                    <option value={DIFFICULTY_LEVEL.EASY_NEW}>Easiest</option>
-                    <option value={DIFFICULTY_LEVEL.EASY}>Easy</option>
-                    <option value={DIFFICULTY_LEVEL.MEDIUM}>Medium</option>
-                    <option value={DIFFICULTY_LEVEL.HARD}>Hard</option>
-                    <option value={DIFFICULTY_LEVEL.EXTRA_HARD}>Extra Hard</option>
-                </NativeSelect>
-                <FormHelperText style={{lineHeight: 1, marginBottom: ksuduoThemeNormal.spacing(2)}}>
-                    {props.difficulty === DIFFICULTY_LEVEL.EASY_NEW ? 'Solvable with naked singles alone. Hints prefer row, column or block explanations (hidden singles) for the same forced digits.' : props.difficulty === DIFFICULTY_LEVEL.EASY ? 'Naked and hidden singles only.' : props.difficulty === DIFFICULTY_LEVEL.MEDIUM ? 'Singles and locked candidates (pointing / claiming).' : props.difficulty === DIFFICULTY_LEVEL.HARD ? 'Singles, locked candidates and naked pairs.' : 'All Hard techniques, plus X-Wing, XY-Wing and Swordfish.'}
-                    {' These are technique limits; a puzzle may be easier. More clues may be kept to respect the limit.'}
-                </FormHelperText>
-            </FormControl>
-        </ThemeProvider>
+        <FormControl fullWidth={true} variant="standard">
+            <InputLabel htmlFor="generator-difficulty">Difficulty</InputLabel>
+            <NativeSelect
+                value={props.difficulty}
+                onChange={props.setDifficulty}
+                inputProps={{
+                    name: 'difficulty',
+                    id: 'generator-difficulty',
+                }}
+            >
+                <option value={DIFFICULTY_LEVEL.EASY_NEW}>Easiest</option>
+                <option value={DIFFICULTY_LEVEL.EASY}>Easy</option>
+                <option value={DIFFICULTY_LEVEL.MEDIUM}>Medium</option>
+                <option value={DIFFICULTY_LEVEL.HARD}>Hard</option>
+                <option value={DIFFICULTY_LEVEL.EXTRA_HARD}>Extra Hard</option>
+            </NativeSelect>
+            <FormHelperText style={{lineHeight: 1, marginBottom: ksuduoThemeNormal.spacing(2)}}>
+                {props.difficulty === DIFFICULTY_LEVEL.EASY_NEW ? 'Solvable with naked singles alone. Hints prefer row, column or block explanations (hidden singles) for the same forced digits.' : props.difficulty === DIFFICULTY_LEVEL.EASY ? 'Naked and hidden singles only.' : props.difficulty === DIFFICULTY_LEVEL.MEDIUM ? 'Singles and locked candidates (pointing / claiming).' : props.difficulty === DIFFICULTY_LEVEL.HARD ? 'Singles, locked candidates and naked pairs.' : 'All Hard techniques, plus X-Wing, XY-Wing and Swordfish.'}
+                {' These are technique limits; a puzzle may be easier. More clues may be kept to respect the limit.'}
+            </FormHelperText>
+        </FormControl>
         {isRangeSliderVisible ?
             <fieldset aria-label={"Number of hints (filled cells)"}>
                 <InputLabel id="clue-count-label" style={{fontSize: '.75rem'}}>

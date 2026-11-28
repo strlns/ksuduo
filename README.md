@@ -86,7 +86,9 @@ does not produce an automatic install prompt. See Apple’s instructions for
 On Android, use your browser’s Install app or Add to Home screen action when available. Ksuduo includes
 a manifest and local icons for a standalone window. It requires a network connection
 to load: there is no service worker or offline app cache that can pin an old release.
-Reopening or reloading fetches the current app under the host’s normal HTTP caching.
+The app checks for a release on launch and when returning to the foreground.
+Use **About → Check for updates** to check manually. **Update now** saves the current
+game and opens a fresh copy of the app on the same origin.
 Your saved game and notes remain in local storage, separately for each origin.
 The manifest’s `id`, `start_url`, `scope` and icons resolve relative to its directory,
 so the same build works at `/ksuduo/` on Pages and on another HTTPS host. Apple touch
