@@ -7,6 +7,7 @@ import {NotesContext, LogicStepContext, SelectedCellContext} from "./NotesContex
 import {Button} from "../Controls/Button";
 import {ForwardedRef, KeyboardEventHandler, useEffect, useState} from "react";
 import {Sudoku} from "../../model/Sudoku";
+import {BlockLighting} from './BlockLighting';
 import {Block} from "../Cell/Block";
 import {CellData, CellValue, CellValues} from "../../model/CellData";
 import {PaperBox} from "../MaterialUiTsHelper/PaperBox";
@@ -348,6 +349,7 @@ export const Board = React.memo(
                 }
             )
         }
+        <BlockLighting/>
         {entryRipple && !isPaused && !preview && <span aria-hidden="true" key={`entry-${entryRipple.version}`} className="move-bubbles entry-bubbles"
             style={{left: `${(entryRipple.x + .72) / 9 * 100}%`, top: `${(entryRipple.y + .58) / 9 * 100}%`}}/>}
         {!!completedCells.length && <svg key={completionVersion} className="unit-celebration" viewBox="0 0 9 9" preserveAspectRatio="none" aria-hidden="true">

@@ -80,7 +80,8 @@ input::-webkit-inner-spin-button {
 .block {
     display: table;
     table-layout: fixed;
-    border: 2px solid #081923;
+    border: 2px solid;
+    border-color: #84c6c0 #0a2032 #051420 #70aead;
 }
 
 .block .row {
@@ -677,7 +678,21 @@ a { color: #62d7e5; }
     box-shadow: 0 -2px 3px #061922, 0 1px 0 #81b5b780, 0 0 0 3px #0c2631;
 }
 .board:not(.disabled) .block:has(.selected-cell) {
-    border-color: #40676d #264751 #182f39 #355760;
+    border-color: #b6e7dc #265664 #153d49 #9ad4cd;
+}
+.block-lighting {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: .42;
+}
+.board.disabled .block-lighting { visibility: hidden; }
+@media (forced-colors: active) {
+    .block-lighting { display: none; }
+    .board .block { border: 2px solid CanvasText; }
+    .board .cell { border: 1px dotted CanvasText; }
 }
 .touch-keypad button:enabled {
     box-shadow: inset 0 1px 0 #91d8d140, inset 0 -2px 0 #091f2b;
