@@ -616,7 +616,13 @@ it('keeps the touch keypad mounted for entries, notes and erasing', async () => 
     try {
         await startGame();
         const cell = screen.getByRole('textbox', {name: 'Row 1, column 3'}) as HTMLInputElement;
-        act(() => cell.focus());
+        const lower = screen.getByRole('textbox', {name: 'Row 9, column 1'});
+        for (const target of [lower, cell]) {
+            await userEvent.click(target.closest('.cell')!);
+            expect(target.closest('.cell')?.classList.contains('selected-cell')).toBe(true);
+            expect(target.getAttribute('tabindex')).toBe('0');
+            expect(document.activeElement?.matches('.cell input')).toBe(false);
+        }
         expect(cell.readOnly).toBe(true);
         expect(cell.inputMode).toBe('none');
         const pad = screen.getByRole('group', {name: 'Number pad'});

@@ -68,6 +68,11 @@ interface CellRefMap {
 
 export const inputRefs: CellRefMap = {};
 
+function focusBoardCell(cell: CellData) {
+    const ref = inputRefs[cell.x]?.[cell.y];
+    if (ref && typeof ref !== 'function') ref.current?.focus({preventScroll: true});
+}
+
 export type OptionalCell = CellData | undefined;
 
 export const Board = React.memo(
@@ -233,6 +238,7 @@ export const Board = React.memo(
     useEffect(() => {
         if (forceFocus !== undefined) {
             setFocusedCell(forceFocus);
+            if (document.activeElement?.matches('.cell input')) focusBoardCell(forceFocus);
         }
     }, [forceFocus]);
 
@@ -263,8 +269,7 @@ export const Board = React.memo(
             if (!first) return;
             if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches && !navigator.maxTouchPoints) {
                 setFocusedCell(first);
-                const ref = inputRefs[first.x]?.[first.y] as React.RefObject<HTMLInputElement> | undefined;
-                ref?.current?.focus({preventScroll: true});
+                focusBoardCell(first);
             }
         }, [boardFocusRequest, sudoku]);
         const onKeyDown: KeyboardEventHandler = (e: React.KeyboardEvent) => {
@@ -294,18 +299,10 @@ export const Board = React.memo(
         }
         e.preventDefault();
         selectCell(newCell);
+        focusBoardCell(newCell);
     }
 
-    useEffect(() => {
-        const targetInputRef: any = inputRefs[focusedCell.x][focusedCell.y];
-        // Never open the mobile keyboard on mount or after a toolbar/hint click.
-        // Arrow navigation may move existing input focus without scrolling the page.
-        if (document.activeElement?.matches('.cell input')) {
-            targetInputRef.current?.focus({preventScroll: true});
-        }
-    }, [focusedCell]);
-
-    const classes = `board${isPaused ? ' disabled' : ''}`
+    const classes = `board${isPaused ? ' disabled' : ''}${touchKeypad ? ' board-with-keypad' : ''}`
 
     if (IS_DEVELOPMENT) {
         console.log("Re-render of Board.tsx");
@@ -367,12 +364,12 @@ export const Board = React.memo(
     </PaperBox>
         </div>
         {touchKeypad && <fieldset className="touch-keypad" disabled={!!preview || isPaused || solutionIsFromApp || sudoku.isSolved() || !selectionVisible || selected.isInitial} aria-label={noteMode ? 'Note digits' : 'Number pad'}>
-            {[1,2,3,4,5,6,7,8,9].map(n => <button type="button" key={n}
+            {[1,2,3,4,5,6,7,8,9].map(n => <button type="button" key={n} className="digit-key" data-digit={n}
                 disabled={noteMode && !!selected.value}
                 aria-label={noteMode ? `Toggle note ${n}` : `Enter ${n}`}
                 aria-pressed={noteMode ? (visibleNotes[key] ?? []).includes(n) : undefined}
                 onClick={() => updateCellValue(selected.x, selected.y, n)}>{n}</button>)}
-            <button type="button" disabled={!selected.value && !(noteMode && notes[key]?.length)}
+            <button type="button" className="erase-key" disabled={!selected.value && !(noteMode && notes[key]?.length)}
                 aria-label={noteMode && !selected.value ? 'Erase cell notes' : 'Erase number'}
                 onClick={() => updateCellValue(selected.x, selected.y, CellValue.EMPTY)}>Erase</button>
         </fieldset>}
