@@ -4,13 +4,16 @@ import {Button} from "../Controls/Button";
 import {CheckCircleRounded, CloseRounded, GitHub, HelpOutlineRounded} from "@mui/icons-material";
 import {modalBaseSx} from "../Message/ModalBaseStyles";
 
-export default () => {
+import {useAppUpdate} from './useAppUpdate';
+
+export default ({saveBeforeUpdate, busy}: {saveBeforeUpdate: () => boolean; busy: boolean}) => {
+    const update = useAppUpdate(saveBeforeUpdate);
     const [isExplanationModalOpen, setExplanationModalOpen] = React.useState(false);
     return <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
         <Button fullWidth={true} variant="text" size="small"
                 endIcon={<HelpOutlineRounded/>}
                 onClick={() => setExplanationModalOpen(true)}>
-            About
+            {update.available ? 'About · Update available' : 'About'}
         </Button>
 
         <Modal open={isExplanationModalOpen} onClose={() => setExplanationModalOpen(false)}>
@@ -30,6 +33,19 @@ export default () => {
                     I started Ksuduo in 2021 as my first project to learn React and TypeScript.
                     In 2026, I picked it up again, using AI-assisted coding to improve it.
                 </p>
+                {update.enabled && <section aria-label="App updates">
+                    <h3>App updates</h3>
+                    <Button variant="outlined" disabled={update.available ? busy : update.status === 'checking'}
+                        onClick={update.available ? update.apply : update.check}>
+                        {update.available ? 'Update now' : 'Check for updates'}
+                    </Button>
+                    <p role="status">{{
+                        idle: '', checking: 'Checking for updates…', current: 'You have the latest version.',
+                        available: 'A new version is available. Update now saves your game and reopens Ksuduo.',
+                        unreachable: 'Could not check for updates. Try again when connected.',
+                        unsaved: 'Your game could not be saved. The update can wait.',
+                    }[update.status]}</p>
+                </section>}
                 <h3>Install Ksuduo</h3>
                 <p>
                     In Safari on iPhone or iPad, open Share and choose Add to Home Screen.

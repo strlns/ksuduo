@@ -35,8 +35,8 @@ export const withLocalStorage = (func: Function) => {
  *
  * @param state
  */
-export const persist = (state: GameStateSerializable): void => {
-    withLocalStorage(
+export const persist = (state: GameStateSerializable): boolean => {
+    return withLocalStorage(
         () => {
             localStorage.setItem(
                 LOCALSTORAGE_KEY, JSON.stringify([
@@ -51,6 +51,7 @@ export const persist = (state: GameStateSerializable): void => {
                     state.achievedRating
                 ])
             );
+            return true;
         }
-    );
+    ) === true;
 }

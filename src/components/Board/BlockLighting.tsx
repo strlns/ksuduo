@@ -1,3 +1,4 @@
+import {useTheme} from '@mui/material/styles';
 import {useEffect, useRef} from 'react';
 
 // Four sloped faces around an open rectangle, viewed straight down.
@@ -5,6 +6,7 @@ import {useEffect, useRef} from 'react';
 const vertexSource = `#version 300 es
 uniform vec2 size;
 uniform vec2 rim;
+uniform vec3 rimLight;
 out vec3 light;
 const vec2 corners[4] = vec2[4](vec2(0,1), vec2(1,1), vec2(1,0), vec2(0,0));
 const int triangles[6] = int[6](0,1,2,2,1,3);
@@ -19,7 +21,7 @@ void main() {
     vec2 edge = b - a;
     vec3 normal = normalize(vec3(-edge.y, edge.x, 0.8));
     float diffuse = max(dot(normal, normalize(vec3(-0.5, 0.8, 0.6))), 0.0);
-    light = mix(vec3(0.025,0.08,0.14), vec3(0.55,0.88,0.84), diffuse)
+    light = mix(vec3(0.025,0.08,0.14), rimLight, diffuse)
         * mix(0.74, 1.0, raised);
     gl_Position = vec4(pos * 2.0 - 1.0, -0.2 * raised, 1.0);
 }`;
@@ -30,6 +32,7 @@ out vec4 color;
 void main() { color = vec4(light, 1.0); }`;
 
 export function BlockLighting() {
+    const accent = useTheme().palette.primary.main;
     const ref = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         const canvas = ref.current;
@@ -56,6 +59,9 @@ export function BlockLighting() {
             return;
         }
         gl.useProgram(program);
+        const rgb = parseInt(accent.slice(1), 16);
+        gl.uniform3f(gl.getUniformLocation(program, 'rimLight'),
+            ((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
         const size = gl.getUniformLocation(program, 'size');
         const rim = gl.getUniformLocation(program, 'rim');
         const blocks = board.querySelectorAll<HTMLElement>(':scope > .block');
@@ -87,6 +93,6 @@ export function BlockLighting() {
             observer.disconnect();
             gl.deleteProgram(program);
         };
-    }, []);
+    }, [accent]);
     return <canvas ref={ref} className="block-lighting" aria-hidden="true"/>;
 }

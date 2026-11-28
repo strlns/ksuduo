@@ -110,8 +110,9 @@ export interface GameState {
   gameMessages: GameMessage[];
 }
 
-// only used to detect initial render for timer.
-interface GameProps {}
+interface GameProps {
+  appearanceControl: React.ReactNode;
+}
 
 /**
  * This component wraps way too much state.
@@ -363,7 +364,7 @@ export const Game = (props: GameProps) => {
       achievedRating,
       solutionShown,
     } = state;
-    persist({
+    return persist({
       board,
       isPaused,
       secondsElapsed,
@@ -688,14 +689,17 @@ export const Game = (props: GameProps) => {
     (state.sudoku.getNumberOfCorrectlyFilledCells() / BOARD_SIZE) * 100;
   const difficultyLabel = () => state.achievedRating === undefined ? 'Unrated' : logicLevelNames[state.achievedRating];
 
-  const settingsConfiguration = (<GeneratorConfiguration
+  const settingsConfiguration = (<>
+              <GeneratorConfiguration
                 numberOfClues={state.numberOfClues}
                 setNumberOfClues={updateNumberOfClues}
                 difficulty={state.difficulty}
                 difficultyOfCurrentPuzzle={state.currentDifficulty}
                 setDifficulty={selectDifficulty}
                 numberOfFilledCellsInCurrentPuzzle={state.sudoku.getNumberOfFilledCells()}
-              />);
+              />
+              {props.appearanceControl}
+              </>);
 
   const showInlineSettings = desktopSettings && !explainerExpanded;
   const hints = hintHistory.current.hints;
@@ -974,7 +978,7 @@ export const Game = (props: GameProps) => {
               <a className="app-identity" href="https://strlns.github.io/ksuduo/" title="Ksuduo home">
                 <strong>Ksuduo</strong>{" "}<span>strlns.github.io/ksuduo/</span>
               </a>
-              <About />
+              <About saveBeforeUpdate={persistState} busy={state.isWorking || state.sudoku.isEmpty()}/>
               <AudioControl />
             </PaperBox>
 

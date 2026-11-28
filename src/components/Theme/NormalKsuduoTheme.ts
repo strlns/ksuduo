@@ -1,11 +1,13 @@
 import {createTheme} from '@mui/material/styles';
 
-export const ksuduoThemeNormal = createTheme({
+import {oceanSchemes, type OceanScheme} from './oceanSchemes';
+
+export const createOceanTheme = (scheme: OceanScheme) => createTheme({
     palette: {
         mode: 'dark',
-        primary: {main: '#76dbcf', contrastText: '#05202a'},
-        secondary: {main: '#b9b3d6', contrastText: '#071b27'},
-        background: {default: '#061722', paper: '#102734'},
+        primary: {main: scheme.accent, contrastText: '#05202a'},
+        secondary: {main: scheme.secondary, contrastText: '#071b27'},
+        background: {default: scheme.water, paper: scheme.panel},
         text: {primary: '#e4f0f3', secondary: '#adbec7'},
         divider: '#294552',
     },
@@ -22,7 +24,7 @@ export const ksuduoThemeNormal = createTheme({
     components: {
         MuiPaper: {styleOverrides: {root: {
             backgroundImage: 'linear-gradient(145deg, #8ce8d807, transparent 45%, #afa0d505)',
-            border: '1px solid #294552',
+            border: '1px solid var(--panel-edge, #294552)',
             boxShadow: '0 12px 36px #00000030',
         }}},
         MuiButton: {
@@ -55,3 +57,5 @@ export const ksuduoThemeNormal = createTheme({
         MuiLinearProgress: {styleOverrides: {root: {height: 4, borderRadius: 4}}},
     },
 });
+
+export const ksuduoThemeNormal = createOceanTheme(oceanSchemes.midnight);
