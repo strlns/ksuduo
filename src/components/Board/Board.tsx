@@ -202,9 +202,11 @@ export const Board = React.memo(
         useEffect(() => {onHintAnnotationAvailable?.(canAnnotateHint);}, [canAnnotateHint, onHintAnnotationAvailable]);
         const [entryRipple, setEntryRipple] = useState<{x: number; y: number; version: number}>();
         const updateCellValue = (x: CellIndex, y: CellIndex, v: CellValue) => {
-            if (preview || isPaused || sudoku.getCell(x, y).isInitial) return;
-            if (noteMode && !sudoku.getCell(x, y).value && CellValues.includes(v)) {
+            const cell = sudoku.getCell(x, y);
+            if (preview || isPaused || cell.isInitial || !CellValues.includes(v)) return;
+            if (noteMode && !cell.value) {
                 const key = `${x},${y}`;
+                if (!v && !notes[key]?.length) return;
                 const current = visibleNotes[key] ?? [];
                 if (v !== 0 && !sudoku.getAllowedCellValues(sudoku.getCell(x, y)).includes(v)) {
                     const conflicts = sudoku.getFlatCells().filter(cell => cell.value === v);
@@ -216,13 +218,11 @@ export const Board = React.memo(
                 saveNotes({...notes, [key]: v === 0 ? [] : current.includes(v) ? current.filter(n => n !== v) : [...current, v].sort()});
                 return;
             }
-            if (CellValues.includes(v)) {
-                const changed = sudoku.getCell(x,y).value !== v;
-                sudoku.setValue(x, y, v);
-                if (changed && v) {
-                    playEntryCue(!sudoku.isCellValid(sudoku.getCell(x,y)));
-                    setEntryRipple(last => ({x, y, version: (last?.version ?? 0) + 1}));
-                }
+            if (cell.value === v) return;
+            sudoku.setValue(x, y, v);
+            if (v) {
+                playEntryCue(!sudoku.isCellValid(sudoku.getCell(x,y)));
+                setEntryRipple(last => ({x, y, version: (last?.version ?? 0) + 1}));
             }
             if (cellCallback) {
                 cellCallback();
@@ -370,7 +370,8 @@ export const Board = React.memo(
                 aria-label={noteMode ? `Toggle note ${n}` : `Enter ${n}`}
                 aria-pressed={noteMode ? (visibleNotes[key] ?? []).includes(n) : undefined}
                 onClick={() => updateCellValue(selected.x, selected.y, n)}>{n}</button>)}
-            <button type="button" aria-label={noteMode && !selected.value ? 'Erase cell notes' : 'Erase number'}
+            <button type="button" disabled={!selected.value && !(noteMode && notes[key]?.length)}
+                aria-label={noteMode && !selected.value ? 'Erase cell notes' : 'Erase number'}
                 onClick={() => updateCellValue(selected.x, selected.y, CellValue.EMPTY)}>Erase</button>
         </fieldset>}
         <fieldset disabled={!!preview} className="notes-toolbar" aria-label="Pencil notes" onPointerDown={event => {

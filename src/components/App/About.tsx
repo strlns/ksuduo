@@ -45,13 +45,17 @@ export default () => {
                 </p>
                 <h3>How does the generator work? Why is it so slow?</h3>
                 <p>
-                    This generator does not use templates or pre-generated sudokus.
-                    Everything is generated from scratch (on your computer).
-                    Also, the algorithm is not optimized for good performance.
-                    This is a learning project.
+                    For 18–20 clues on Hard and Extra Hard, Ksuduo uses starting puzzles selected from
+                    Gordon Royle’s <a href="https://github.com/grkuntzmd/sudoku/blob/master/test_puzzles/sudoku17.sdk">collection of 17-clue Sudokus</a>.
+                    It rearranges the grid, exchanges or adds clues, and grades each result with the techniques used for hints.
                 </p>
                 <p>
-                    It starts with a randomly generated complete solution, then removes clues one at a time.
+                    The collection is © Gordon Royle and The University of Western Australia, licensed under
+                    {' '}<a href="https://creativecommons.org/licenses/by/2.5/">Creative Commons Attribution 2.5 Generic</a>.
+                    See the <a href="https://github.com/grkuntzmd/sudoku#go-sudoku">source and attribution record</a>.
+                </p>
+                <p>
+                    The general search starts with a random complete solution and removes clues.
                     A removal is kept only if the puzzle can still be solved using the techniques allowed at your chosen level.
                     An independent solver checks that the final puzzle has exactly one solution.
                 </p>

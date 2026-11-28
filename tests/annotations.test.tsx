@@ -53,17 +53,21 @@ it('scopes extra annotations to the selected row, column, block or explanation',
  const step:LogicStep={technique:'test',explanation:'test',sources:[cell],targets:[board.getCell(3,0)],value:2,placement:false};
  expect(Object.keys(annotationsFor(board,cell,'explanation',step)).sort()).toEqual(['2,0','3,0']);
 });
-it('undoes retained elimination annotations without undoing a number entry', () => {
+it('undoes one multi-cell hint annotation in one step and preserves a subsequent manual edit', () => {
  const board=makeBoard(), controls={current:null as import('../src/components/Board/Board').NotesHistoryControls|null};
  const {rerender}=render(<Board {...props(board)} notesHistoryRef={controls}/>);
  const step:LogicStep={technique:'Locked candidates',explanation:'test',sources:[board.getCell(2,0)],targets:[board.getCell(3,0)],value:2,placement:false};
- rerender(<Board {...props(board)} notesHistoryRef={controls} logicStep={step} hintCandidates={{'3,0':[6]}}/>);
+ rerender(<Board {...props(board)} notesHistoryRef={controls} logicStep={step} hintCandidates={{'2,0':[4], '3,0':[6], '5,0':[8]}}/>);
  expect(JSON.parse(localStorage.getItem('ksuduo-notes')!).notes['3,0']).toEqual([6]);
  fireEvent.click(screen.getByRole('button',{name:'Annotate selected cell'}));
+ expect(controls.current!.snapshot().depth).toBe(1);
  act(()=>{expect(controls.current!.undo()).toBe(true);});
+ expect(controls.current!.undo()).toBe(false);
+ expect(board.history).toHaveLength(0);
  rerender(<Board {...props(board)} notesHistoryRef={controls}/>);
  expect(screen.getByRole('textbox',{name:'Row 1, column 4'}).getAttribute('aria-description')).toBeNull();
  expect(JSON.parse(localStorage.getItem('ksuduo-notes')!).notes['3,0']).toBeUndefined();
+ expect(screen.getByRole('textbox',{name:'Row 1, column 6'}).getAttribute('aria-description')).toBeNull();
  expect(screen.getByRole('textbox',{name:'Row 1, column 3'}).getAttribute('aria-description')).toBe('Notes: 1, 2, 4');
 });
 

@@ -3,6 +3,7 @@ import {solveCheckUnique} from '../solver/solverBacktracking';
 import {shuffle} from '../../utility/shuffle';
 import {generateFullSolution} from './generateFullSolution';
 import {searchClueGoals} from './searchClueGoals';
+import {generateSparse} from './generateSparse';
 import {BOARD_SIZE} from '../../model/Board';
 import {LogicLevel, solveLogically, rateLogical, solveLogical, logicalProfile} from '../solver/logical';
 
@@ -51,7 +52,7 @@ function refineDifficulty(input: Sudoku, clues: number, level: LogicLevel, budge
     if (level >= 2 && rateLogical(board) !== level && performance.now() < deadline) {
         const remaining = shuffle(board.getFlatCells().filter(c => c.value));
         for (const cell of remaining) {
-            if (board.getNumberOfHints() <= 21 || performance.now() >= deadline) break;
+            if (board.getNumberOfHints() <= Math.min(21, clues) || performance.now() >= deadline) break;
             board.clearCell(cell, false);
             if (!solveLogically(board, level)) { board.setValueUseCell(cell, false); continue; }
             if (rateLogical(board) !== level) continue;
@@ -159,6 +160,10 @@ function digForEarlierTechniques(
 export function generateLogical(clues: number, level: LogicLevel, attempts = 3): Sudoku {
     // With at most two blanks, each blank has a row or column that forces it.
     if (clues >= BOARD_SIZE - 2) return generateAttempt(clues, 0);
+    if (clues >= 18 && clues <= 20 && (level === 3 || level === 4)) {
+        const sparse = generateSparse(clues, level, attempts <= 1);
+        if (sparse) return sparse;
+    }
     const board = generateByGrade(clues, level, attempts);
     const advanced = level === 3 || level === 4;
     const refined = advanced ? digForEarlierTechniques(board, clues, level, attempts) : board;

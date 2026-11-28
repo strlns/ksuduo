@@ -275,3 +275,20 @@ those prerequisites instead of implying that row/column/block checking alone
 established the placement. Direct prerequisites are now identified from retained
 candidate exclusions; a complete causal proof graph remains a possible later
 extension, with replay and undo consistency required.
+
+## Sparse targets on Hard and Extra Hard
+
+At 18–20 clues the generator starts from one of 16 sparse puzzles per grade,
+selected from Gordon Royle and The University of Western Australia's 17-clue
+collection (source and attribution in About). It randomizes orientation and
+digits, releases a clue, and tries a competing completion. Each repair must
+rule out a witnessed alternative. Alternate attempts add random clues to the
+starting solution. Both paths must hit the exact target and requested logical
+grade to succeed. On timeout the ordinary generator takes over. This search
+samples a narrower set of starting families than digging from fresh grids.
+
+A 72-generation check (12 per grade and target, alternating the synchronous
+and worker budgets) hit both goals 72 times with 72 distinct presented boards.
+Independent solution counting passed for each result. Distinct presentations
+do not measure the number of inequivalent Sudoku families. The regression suite
+also replays the hint steps to completion on 18- and 19-clue puzzles.

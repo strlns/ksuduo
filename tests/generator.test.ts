@@ -81,6 +81,8 @@ it.each([
     [DIFFICULTY_LEVEL.EASY_NEW, 0, 23, 1],
     [DIFFICULTY_LEVEL.EASY, 1, 21, 4],
     [DIFFICULTY_LEVEL.MEDIUM, 2, 29, 2],
+    [DIFFICULTY_LEVEL.HARD, 3, 18, 9],
+    [DIFFICULTY_LEVEL.EXTRA_HARD, 4, 19, 10],
     [DIFFICULTY_LEVEL.HARD, 3, 23, 2],
     [DIFFICULTY_LEVEL.EXTRA_HARD, 4, 23, 3],
 ] as const)('hits both goals and supports hint replay for mode %i, grade %i, %i clues, seed %i', (
