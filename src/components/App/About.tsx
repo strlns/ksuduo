@@ -45,11 +45,14 @@ export default () => {
                 </p>
                 <h3>How does the generator work? Why is it so slow?</h3>
                 <p>
-                    For 18–20 clues on Hard and Extra Hard, the generator explores variations of sparse
-                    starting puzzles from Gordon Royle and The University of Western Australia’s
-                    {' '}<a href="https://github.com/grkuntzmd/sudoku/blob/master/test_puzzles/sudoku17.sdk">17-clue collection</a>
-                    {' '}(<a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>).
-                    It exchanges or adds clues and grades the result with the same techniques used for hints.
+                    For 18–20 clues on Hard and Extra Hard, Ksuduo uses starting puzzles selected from
+                    Gordon Royle’s <a href="https://github.com/grkuntzmd/sudoku/blob/master/test_puzzles/sudoku17.sdk">collection of 17-clue Sudokus</a>.
+                    It rearranges the grid, exchanges or adds clues, and grades each result with the techniques used for hints.
+                </p>
+                <p>
+                    The collection is © Gordon Royle and The University of Western Australia, licensed under
+                    {' '}<a href="https://creativecommons.org/licenses/by/2.5/">Creative Commons Attribution 2.5 Generic</a>.
+                    See the <a href="https://github.com/grkuntzmd/sudoku#go-sudoku">source and attribution record</a>.
                 </p>
                 <p>
                     The general search starts with a random complete solution and removes clues.
