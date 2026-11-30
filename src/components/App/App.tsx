@@ -18,17 +18,12 @@ export const App = () => {
         setId(next);
         try { localStorage.setItem(schemeStorageKey, next); } catch { /* Keep the session preference. */ }
     };
-    const picker = <fieldset className="ocean-picker">
-        <legend>Color scheme</legend>
-        {Object.entries(oceanSchemes).map(([key, option]) => <label key={key}>
-            <input type="radio" name="ocean-scheme" checked={key === id}
-                onChange={() => changeScheme(key as OceanSchemeId)}/>
-            <span aria-hidden="true" className="ocean-swatch" style={{
-                background: `linear-gradient(150deg, ${option.accent} 33%, ${option.given} 34% 65%, ${option.water} 66%)`,
-            }}/>
-            {option.name}
-        </label>)}
-    </fieldset>;
+    const picker = <label className="ocean-picker">
+        <span className="theme-label"><i aria-hidden="true" className="ocean-swatch"/>Theme</span>
+        <select aria-label="Color scheme" value={id} onChange={event => changeScheme(event.target.value as OceanSchemeId)}>
+            {Object.entries(oceanSchemes).map(([key, option]) => <option key={key} value={key}>{option.name}</option>)}
+        </select>
+    </label>;
     return (
         <React.StrictMode>
             <ThemeProvider theme={theme}>

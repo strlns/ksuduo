@@ -1,3 +1,4 @@
+import {FileDownloadOutlined, FileUploadOutlined} from '@mui/icons-material';
 import * as React from 'react';
 import {Button} from '../Controls/Button';
 import {importGame, type ImportedGame} from '../../persistence/gameFile';
@@ -34,11 +35,10 @@ export function GameFiles({busy, serialize, onImport}: {
             setReading(false);
         }
     };
-    return <fieldset className="game-files">
-        <legend>Game file</legend>
-        <Button size="small" disabled={busy || reading} onClick={download}>Export JSON</Button>
-        <Button size="small" disabled={busy || reading} onClick={() => input.current?.click()}>Import JSON</Button>
+    return <div className="game-files" role="group" aria-label="Game file">
+        <Button size="small" disabled={busy || reading} aria-label="Export JSON" startIcon={<FileDownloadOutlined/>} onClick={download}>Export</Button>
+        <Button size="small" disabled={busy || reading} aria-label="Import JSON" startIcon={<FileUploadOutlined/>} onClick={() => input.current?.click()}>Import</Button>
         <input ref={input} hidden type="file" accept=".json,application/json" onChange={load}/>
         {error && <small role="alert">{error}</small>}
-    </fieldset>;
+    </div>;
 }
