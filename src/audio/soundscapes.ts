@@ -1,4 +1,5 @@
 export type VoiceColor =
+    | {kind: 'formant'; vowels: [number, number]}
     | {kind: 'fm'; ratio: number; index: number}
     | {kind: 'flange'; rate: number; depth: number}
     | {kind: 'tremolo'; rate: number; depth: number}
@@ -18,6 +19,7 @@ interface Soundscape {
     fx: {wave: OscillatorType; pitch: number; bend: number; tail: number; length: number; attack: number};
     finish: number[];
     // Sixteen subdivisions per chord. Negative offsets bend down into the note.
+    answer?: [slot: number, chordTone: number, octave: number, length: number][];
     beats?: [slot: number, semitones: number][];
 }
 
@@ -91,6 +93,32 @@ export const soundscapes = {
         beats: [[0,-24],[4,12],[10,19],[11,-19],[15,12]],
         fx: {wave: 'triangle', pitch: .95, bend: 2.05, tail: .75, length: .68, attack: .003},
         finish: [54,61,66,68],
+    },
+    hadal: {
+        name: 'Hadal Lanterns', chords: [[35,49,54,61],[31,47,54,59],[38,45,52,59],[33,47,54,61]],
+        period: 17, pad: 'sine', sweep: [230,1040,310], spread: .7, echo: .77, feedback: .44,
+        color: {kind: 'fm', ratio: 3.01, index: .38},
+        beats: [[2,24],[7,-12],[13,19]],
+        fx: {wave: 'sine', pitch: 1.12, bend: 1.7, tail: .8, length: .68, attack: .005},
+        finish: [59,66,73,71,78],
+    },
+    choir: {
+        name: 'Bathyal Choir', chords: [[38,45,52,53],[34,41,48,52],[41,48,55,57],[36,43,50,53]],
+        period: 18, pad: 'sawtooth', sweep: [270,1560,440], spread: .84, echo: .91, feedback: .35,
+        color: {kind: 'formant', vowels: [490,1080]},
+        // A held upper voice answers the swell, then falls back inside the chord.
+        answer: [[5,2,1,2.8],[10,3,1,1.9],[13,1,1,2.6]],
+        fx: {wave: 'triangle', pitch: .91, bend: 1.24, tail: .76, length: 1.1, attack: .012},
+        finish: [62,69,65,72,74],
+    },
+    cable: {
+        name: 'Cable Traffic', chords: [[33,45,52,59],[36,48,55,62],[38,45,53,60],[31,43,50,57]],
+        period: 8, pad: 'triangle', sweep: [170,890,245], spread: .28, echo: .375, feedback: .37,
+        color: {kind: 'fm', ratio: 1.414, index: .78},
+        beats: [[0,-12],[3,19],[6,12],[10,-12],[13,24]],
+        answer: [[4,3,0,.32],[5,2,0,.24],[12,1,1,.48]],
+        fx: {wave: 'sine', pitch: 1.02, bend: 2.12, tail: .62, length: .62, attack: .003},
+        finish: [57,64,69,71,76,69],
     },
 } satisfies Record<string, Soundscape>;
 

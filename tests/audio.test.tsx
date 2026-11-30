@@ -156,12 +156,12 @@ it('spaces rare melodic additions and only plays them with music enabled', async
     fxOnly.dispose();
 });
 
-it('changes all ten scores in one context and restores the choice with sound off', async () => {
+it('changes all thirteen scores in one context and restores the choice with sound off', async () => {
     localStorage.removeItem('ksuduo-soundscape');
     const ctx = await enable();
     const picker = screen.getByRole('combobox', {name: 'Soundscape'}) as HTMLSelectElement;
-    expect(picker.options).toHaveLength(10);
-    for (const id of ['shelf', 'trench', 'kelp', 'grotto', 'ballast', 'relay', 'silt', 'moonpool', 'vent', 'lagoon', 'trench']) {
+    expect(picker.options).toHaveLength(13);
+    for (const id of ['shelf', 'trench', 'kelp', 'grotto', 'ballast', 'relay', 'silt', 'moonpool', 'vent', 'hadal', 'choir', 'cable', 'lagoon', 'trench']) {
         const before = ctx.oscillators.length;
         fireEvent.change(picker, {target: {value: id}});
         expect(ctx.oscillators.length).toBeGreaterThan(before);

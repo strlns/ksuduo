@@ -29,3 +29,20 @@ it('allows unguarded and keyboard activation without a hold', () => {
   fireEvent.click(screen.getByRole('button'), {detail: 1});
   expect(click).toHaveBeenCalledTimes(2);
 });
+
+it('suppresses native touch selection only on the guarded control and keeps keyboard activation after release', () => {
+  vi.useFakeTimers();
+  const hint = vi.fn(), hold = vi.fn();
+  const {rerender} = render(<NextHintButton guarded disabled={false} onHint={hint} onHold={hold}/>);
+  const button = screen.getByRole('button');
+  expect(fireEvent.touchStart(button, {touches: [{}]})).toBe(false);
+  fireEvent.pointerDown(button);
+  act(() => vi.advanceTimersByTime(2000));
+  fireEvent.pointerUp(button);
+  expect(fireEvent.contextMenu(button.parentElement!.querySelector('small')!)).toBe(false);
+  fireEvent.click(button, {detail: 0});
+  expect(hold).toHaveBeenCalledTimes(1);
+  expect(hint).toHaveBeenCalledTimes(1);
+  rerender(<NextHintButton guarded={false} disabled={false} onHint={hint} onHold={hold}/>);
+  expect(fireEvent.touchStart(button, {touches: [{}]})).toBe(true);
+});

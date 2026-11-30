@@ -668,7 +668,9 @@ a { color: #62d7e5; }
 .touch-keypad button:disabled { opacity: .5; }
 .review-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .6rem; margin-bottom: .5rem; }
 .review-actions strong { flex-basis: 100%; text-align: center; font-size: .8rem; }
-.next-hint-control, .next-hint-button, .hold-countdown { -webkit-user-select: none; user-select: none; }
+.next-hint-control, .next-hint-control *, .hold-countdown, .hold-countdown * {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
 .hold-countdown {
     position: fixed;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
@@ -820,3 +822,7 @@ body { background-attachment: fixed; }
 @media (max-height: 520px) {
     .game-scroll-area { scroll-snap-type: none; }
 }
+
+.game-files { border: 0; border-top: 1px solid var(--panel-edge); margin: .75rem 0 0; padding: .25rem 0 0; }
+.game-files legend { padding-inline: .5em; font-size: .75rem; }
+.game-files small { display: block; }
