@@ -728,21 +728,16 @@ export const Game = (props: GameProps) => {
     addGameMessage({text: 'Game imported.', duration: 2500});
   };
 
-  const settingsConfiguration = (<>
-              <GeneratorConfiguration
-                numberOfClues={state.numberOfClues}
-                setNumberOfClues={updateNumberOfClues}
-                difficulty={state.difficulty}
-                difficultyOfCurrentPuzzle={state.currentDifficulty}
-                setDifficulty={selectDifficulty}
-                numberOfFilledCellsInCurrentPuzzle={state.sudoku.getNumberOfFilledCells()}
-              />
-              {props.appearanceControl}
-              <GameFiles busy={state.isWorking || state.sudoku.isEmpty()}
-                serialize={() => exportGame(snapshot(), notesHistoryRef.current?.snapshot().notes ?? {})}
-                onImport={file => setConfirmation({title: 'Import game', description: 'Replace the current puzzle and pencil notes with this saved game?', action: () => loadGame(file)})}/>
-              </>);
-
+  const settingsConfiguration = (
+    <GeneratorConfiguration
+      numberOfClues={state.numberOfClues}
+      setNumberOfClues={updateNumberOfClues}
+      difficulty={state.difficulty}
+      difficultyOfCurrentPuzzle={state.currentDifficulty}
+      setDifficulty={selectDifficulty}
+      numberOfFilledCellsInCurrentPuzzle={state.sudoku.getNumberOfFilledCells()}
+    />
+    );
   const showInlineSettings = desktopSettings && !explainerExpanded;
   const hints = hintHistory.current.hints;
   const shownHintIndex = Math.min(reviewIndex ?? hints.length - 1, hints.length - 1);
@@ -1024,6 +1019,12 @@ export const Game = (props: GameProps) => {
               </a>
               <About saveBeforeUpdate={persistState} busy={state.isWorking || state.sudoku.isEmpty()}/>
               <AudioControl />
+              <div className="footer-tools">
+                {props.appearanceControl}
+                <GameFiles busy={state.isWorking || state.sudoku.isEmpty()}
+                  serialize={() => exportGame(snapshot(), notesHistoryRef.current?.snapshot().notes ?? {})}
+                  onImport={file => setConfirmation({title: 'Import game', description: 'Replace the current puzzle and pencil notes with this saved game?', action: () => loadGame(file)})}/>
+              </div>
             </PaperBox>
 
       </footer>

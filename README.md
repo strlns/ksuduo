@@ -17,8 +17,8 @@ Scroll vertically to reach About; settings and detailed information open in dial
 Enter numbers with your keyboard or device keypad. Undo, reset, pause and a timer
 are available; Show Solution reveals the completed board.
 
-Under **Puzzle settings → Game file**, use **Export JSON** to take a game to another
-device. **Import JSON** restores the puzzle, entered digits, hint placements, pencil
+In the footer beside the theme picker, use **Export** to take a game to another
+device. **Import** restores the puzzle, entered digits, hint placements, pencil
 notes, move history and timer after you confirm. The file omits the cached answer.
 Ksuduo checks that the original clues have a unique solution when it opens the file.
 

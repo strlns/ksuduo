@@ -749,27 +749,16 @@ a { color: #62d7e5; }
     --water-light: radial-gradient(ellipse at 25% 100%, #b2703e65, transparent 45%), linear-gradient(155deg, #192d36b8, #080f17d9 75%);
     --instrument-lines: repeating-radial-gradient(ellipse 48% 110% at 8% 120%, transparent 0 9px, #ffbc8026 10px, transparent 11px 19px);
 }
+/* Let the sea photograph show through a different light field in each habitat. */
+:root[data-ocean="glacier"] { --water-light: linear-gradient(118deg, #10293fbd 18%, #99d9ff55 24%, #13334ba8 37%, #08172be0 82%); }
+:root[data-ocean="coral"] { --water-light: radial-gradient(ellipse at 82% 86%, #ff86655c, transparent 48%), linear-gradient(165deg, #321928bd, #260e1ada); }
+:root[data-ocean="sargasso"] { --water-light: linear-gradient(138deg, #72773583, #212814c4 32%, #82733d66 52%, #141810db 78%); }
+:root[data-ocean="jelly"] { --water-light: radial-gradient(ellipse at 22% 25%, #b774be66, transparent 39%), linear-gradient(32deg, #20152dd9, #403458af); }
+:root[data-ocean="estuary"] { --water-light: linear-gradient(10deg, #403a29b3, #193633bd 46%, #5b99835c 72%, #0c2029cb); }
+:root[data-ocean="cobalt"] { --water-light: radial-gradient(ellipse at 50% 0%, #456ec677, transparent 58%), linear-gradient(175deg, #142d5ba1, #09142bdc); }
+:root[data-ocean="nautilus"] { --water-light: radial-gradient(ellipse at 6% 85%, #bf93605c, transparent 54%), linear-gradient(124deg, #392b27b5, #1d1716dc); }
+:root[data-ocean="squid"] { --water-light: radial-gradient(ellipse at 90% 60%, #6539666b, transparent 34%), linear-gradient(146deg, #281b38bb, #130e1cdd); }
 body { background-attachment: fixed; }
-.ocean-picker {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .25rem;
-    margin: .35rem .5rem .5rem;
-    min-inline-size: 0;
-}
-.ocean-picker legend { font-size: .8rem; padding: 0 0 .25rem; }
-.ocean-picker label {
-    display: flex; align-items: center; gap: .35rem;
-    min-height: 44px; padding: .2rem .35rem;
-    border: 1px solid var(--panel-edge); border-radius: .45rem;
-    background: var(--ocean-panel); color: #e4f0f3; cursor: pointer;
-    font-size: .76rem;
-}
-.ocean-picker input { margin: 0; accent-color: var(--ocean-accent); }
-.ocean-picker label:has(:checked) { border-color: var(--ocean-accent); }
-.ocean-picker label:has(:focus-visible) { outline: 2px solid #ffe3a0; outline-offset: 1px; }
-.ocean-swatch { width: .95rem; height: .95rem; flex: none; border-radius: 50%; }
-
 .phone-game-shell, .game-scroll-area { display: contents; }
 .game-section-links { display: none; }
 
@@ -823,6 +812,21 @@ body { background-attachment: fixed; }
     .game-scroll-area { scroll-snap-type: none; }
 }
 
-.game-files { border: 0; border-top: 1px solid var(--panel-edge); margin: .75rem 0 0; padding: .25rem 0 0; }
-.game-files legend { padding-inline: .5em; font-size: .75rem; }
-.game-files small { display: block; }
+/* A single utility row beneath the audio controls, with room to wrap at large text sizes. */
+.footer-tools {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: .25rem .5rem; border-top: 1px solid var(--panel-edge);
+}
+.ocean-picker { display: grid; min-width: 0; position: relative; }
+.theme-label { display: flex; align-items: center; gap: .35rem; pointer-events: none;
+    font-size: .68rem; color: var(--ocean-accent); position: absolute; top: .15rem; left: .3rem; }
+.ocean-swatch { width: .65rem; height: .65rem; border-radius: 50%;
+    background: linear-gradient(140deg, var(--ocean-accent) 48%, var(--ocean-given) 49%); }
+.ocean-picker select { min-height: 44px; max-width: 100%; padding: 1rem .15rem .1rem;
+    color: #e4f0f3; background: transparent; border: 0; font: inherit; font-size: .79rem; cursor: pointer; }
+.ocean-picker option { background: var(--ocean-panel); color: #e4f0f3; }
+.game-files { display: flex; flex-wrap: wrap; align-items: center; flex: 1; justify-content: flex-end; }
+.game-footer .game-files .MuiButton-root { padding: .25rem .38rem; min-height: 44px;
+    min-width: 0; font-size: .78rem; text-transform: none; letter-spacing: 0; }
+.game-files .MuiButton-startIcon { margin: 0 .2rem 0 0; }
+.game-files small { flex-basis: 100%; font-size: .75rem; }
