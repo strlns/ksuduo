@@ -306,6 +306,11 @@ export class AquaticAudio {
         });
         this.tone(notes[3] + 12, 5, .018, .5, 4.5);
         this.harmonic(notes[2] + 12);
+        // Three quiet pulses leave the front of each nine-second swell open.
+        // They follow the bass and share its echo, also in music-only mode.
+        this.tone(notes[0], .38, .013, .018, 2.25, false, 1.65);
+        this.tone(notes[0] + 19, .23, .008, .009, 5.625, false, 1.85);
+        this.tone(notes[0] + (this.chord % 2 ? 12 : 7), .48, .010, .025, 7.3125);
     }
     effect(aquatic = false) {
         const now = this.context.currentTime;
@@ -323,6 +328,7 @@ export class AquaticAudio {
         const ctx = this.context, start = ctx.currentTime + delay;
         const oscillator = ctx.createOscillator(), body = ctx.createOscillator();
         const bodyGain = ctx.createGain(), gain = ctx.createGain(), filter = ctx.createBiquadFilter();
+        const lagoon = this.style === 'lagoon';
         const kit = soundscapes[this.style].fx;
         frequency *= kit.pitch;
         duration *= kit.length;
@@ -330,14 +336,19 @@ export class AquaticAudio {
         // The identity lives in the mids. Only a quiet, short underlay reaches the bass.
         oscillator.frequency.setValueAtTime(frequency * kit.bend, start);
         oscillator.frequency.exponentialRampToValueAtTime(frequency, start + .035);
-        oscillator.frequency.exponentialRampToValueAtTime(frequency * kit.tail, start + duration);
+        if (lagoon) {
+            // A short sonar chirp turns back up after its initial dive.
+            oscillator.frequency.exponentialRampToValueAtTime(frequency * (low ? .84 : .88), start + duration * .56);
+        }
+        oscillator.frequency.exponentialRampToValueAtTime(frequency * (lagoon && !low ? 1.08 : kit.tail), start + duration);
         body.type = 'sine';
         body.frequency.setValueAtTime(low ? 160 : frequency * .5, start);
         body.frequency.exponentialRampToValueAtTime(low ? 85 : frequency * .38, start + duration);
         bodyGain.gain.setValueAtTime(low ? .3 : .13, start);
         bodyGain.gain.exponentialRampToValueAtTime(.0001, start + Math.min(.09, duration));
-        filter.type = 'lowpass'; filter.Q.value = 1.15;
+        filter.type = 'lowpass'; filter.Q.value = lagoon ? 1.9 : 1.15;
         filter.frequency.setValueAtTime(low ? 2100 : 2400, start);
+        if (lagoon) filter.frequency.exponentialRampToValueAtTime(frequency * 1.55, start + duration * .48);
         filter.frequency.exponentialRampToValueAtTime(low ? 700 : 950, start + duration);
         gain.gain.setValueAtTime(0, start);
         gain.gain.linearRampToValueAtTime(volume, start + kit.attack);

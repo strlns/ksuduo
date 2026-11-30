@@ -246,7 +246,7 @@ only when you enable it and defaults to Off on each visit. Use the chevron besid
 the sound button to choose a soundscape. The selection is remembered and also
 sets the sound of entries, hints and completions in FX-only mode.
 
-- **Lagoon** is the original slow D-minor progression and its soft midrange zaps.
+- **Lagoon** sets three quiet pulses under its original slow D-minor swell. Its move sounds dip in pitch and curl back up like a sonar chirp.
 - **Ice Shelf** layers high, widely spaced fifths with delicate, lingering drops.
 - **Trench** pairs low drones and dark filter swells with short descending dives.
 - **Kelp Forest** lets voices drift in one at a time, with upward-bending touch sounds.

@@ -7,6 +7,18 @@ export function NextHintButton({guarded, disabled, onHint, onHold}: {
 }) {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [help, setHelp] = useState(false);
+  const control = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const target = control.current;
+    if (!guarded || disabled || !target) return;
+    // Cancel Safari's native text gesture at its start. Pointer events below
+    // own the countdown and short-tap feedback even without a synthetic click.
+    const preventCallout = (event: TouchEvent) => {
+      if (event.cancelable && event.touches.length === 1) event.preventDefault();
+    };
+    target.addEventListener('touchstart', preventCallout, {passive: false});
+    return () => target.removeEventListener('touchstart', preventCallout);
+  }, [guarded, disabled]);
   const completed = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const cancel = () => {clearInterval(timer.current); timer.current = undefined; setRemaining(null);};
@@ -21,7 +33,8 @@ export function NextHintButton({guarded, disabled, onHint, onHold}: {
       document.removeEventListener('visibilitychange', stop);
     };
   }, []);
-  return <span className="next-hint-control">
+  return <span ref={control} className="next-hint-control"
+    onContextMenu={event => {if (guarded || completed.current) event.preventDefault();}}>
     <button type="button" className={`next-hint-button${remaining !== null ? ' holding' : ''}`}
       disabled={disabled} aria-label={guarded ? 'Next Hint (hold for 2 seconds)' : 'Next Hint'}
       onPointerDown={event => {
@@ -36,14 +49,19 @@ export function NextHintButton({guarded, disabled, onHint, onHold}: {
           if (left === 0) {completed.current = true; cancel(); onHold();}
         }, 50);
       }}
-      onPointerUp={cancel} onPointerCancel={cancel} onLostPointerCapture={cancel}
+      onPointerUp={() => {
+        if (timer.current !== undefined) setHelp(true);
+        cancel();
+      }} onPointerCancel={cancel} onLostPointerCapture={cancel}
       onPointerMove={event => {
         const rect = event.currentTarget.getBoundingClientRect();
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) cancel();
       }}
-      onContextMenu={event => {if (guarded) event.preventDefault();}}
       onClick={event => {
-        if (completed.current) {completed.current = false; return;}
+        if (completed.current) {
+          completed.current = false;
+          if (event.detail !== 0) return;
+        }
         if (guarded && event.detail !== 0) {setHelp(true); return;}
         onHint();
       }}>Next Hint</button>
