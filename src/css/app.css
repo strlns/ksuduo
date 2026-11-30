@@ -820,3 +820,7 @@ body { background-attachment: fixed; }
 @media (max-height: 520px) {
     .game-scroll-area { scroll-snap-type: none; }
 }
+
+.game-files { border: 0; border-top: 1px solid var(--panel-edge); margin: .75rem 0 0; padding: .25rem 0 0; }
+.game-files legend { padding-inline: .5em; font-size: .75rem; }
+.game-files small { display: block; }

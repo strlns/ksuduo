@@ -1,4 +1,6 @@
 import {playAquaticCue, playCompletionSweep} from '../../audio/AquaticAudio';
+import {GameFiles} from './GameFiles';
+import {exportGame, type ImportedGame} from '../../persistence/gameFile';
 import {NextHintButton} from './NextHintButton';
 import {AudioControl} from './AudioControl';
 import type {AnnotationRequest, AnnotationScope} from '../Board/annotations';
@@ -89,7 +91,7 @@ const checkWebWorkerSupport = async (): Promise<boolean> => {
   return Boolean(sudokuWorker) && await testWorker();
 };
 
-let timer = new Timer();
+
 
 export interface GameState {
   sudoku: Sudoku;
@@ -119,17 +121,18 @@ interface GameProps {
  * Better decompose logic in next project, maybe using redux.
  * Done: Board.tsx doesn't re-render every 1000ms.
  */
-const {
-  board: initialBoard,
-  secondsElapsed: initialSeconds,
-  isPaused: initialIsPaused,
-  solutionShown: initialSolutionShown,
-  timerEnabled: initialTimerEnabled,
-  currentDifficulty,
-  achievedRating,
-} = restoreGameStateOrInitialize();
-
 export const Game = (props: GameProps) => {
+  const [initial] = useState(restoreGameStateOrInitialize);
+  const [timer] = useState(() => new Timer(undefined, initial.secondsElapsed * 1000));
+  const {
+    board: initialBoard,
+    secondsElapsed: initialSeconds,
+    isPaused: initialIsPaused,
+    solutionShown: initialSolutionShown,
+    timerEnabled: initialTimerEnabled,
+    currentDifficulty,
+    achievedRating,
+  } = initial;
   const [state, setState] = useState({
     sudoku: initialBoard,
     numberOfClues: DEFAULT_CLUES,
@@ -354,7 +357,7 @@ export const Game = (props: GameProps) => {
     }));
   };
 
-  const persistState = () => {
+  const snapshot = (): GameStateSerializable => {
     const {
       sudoku: board,
       isPaused,
@@ -364,7 +367,7 @@ export const Game = (props: GameProps) => {
       achievedRating,
       solutionShown,
     } = state;
-    return persist({
+    return {
       board,
       isPaused,
       secondsElapsed,
@@ -372,8 +375,10 @@ export const Game = (props: GameProps) => {
       currentDifficulty,
       achievedRating,
       solutionShown,
-    } as GameStateSerializable);
+    };
   };
+
+  const persistState = () => persist(snapshot());
 
   const persistAndPause = () => {
     timer.pause();
@@ -426,12 +431,12 @@ export const Game = (props: GameProps) => {
   // New puzzles, reset, undo and reveal establish a baseline without celebrating.
   useEffect(() => {previousValues.current = state.sudoku.getFlatValues();}, [state.sudoku]);
 
-  const updateCallback = useCallback(() => {
+  const updateCallback = () => {
     setState((prevState) => ({ ...prevState, isWorking: false }));
     if (!state.sudoku.isEmpty()) {
       persistState();
     }
-  }, [state.sudoku.getFlatValuesAsString()]);
+  };
 
   const togglePaused = useCallback(() => {
     setState((prevState) => ({ ...prevState, isPaused: !prevState.isPaused }));
@@ -525,6 +530,14 @@ export const Game = (props: GameProps) => {
   }, [currentSignature]);
   const [hintActivationKey, setHintActivationKey] = useState(0);
   const notesHistoryRef = useRef<NotesHistoryControls>(null);
+  const [importVersion, setImportVersion] = useState(0);
+  const importedNotes = useRef<ImportedGame['notes'] | undefined>(undefined);
+  useEffect(() => {
+    if (importedNotes.current) {
+      notesHistoryRef.current?.restore({notes: importedNotes.current, depth: 0});
+      importedNotes.current = undefined;
+    }
+  }, [importVersion]);
   const [hasNotesHistory, setHasNotesHistory] = useState(false);
   const [selectionResetKey, setSelectionResetKey] = useState(0);
   const [hasSelection, setHasSelection] = useState(true);
@@ -689,6 +702,32 @@ export const Game = (props: GameProps) => {
     (state.sudoku.getNumberOfCorrectlyFilledCells() / BOARD_SIZE) * 100;
   const difficultyLabel = () => state.achievedRating === undefined ? 'Unrated' : logicLevelNames[state.achievedRating];
 
+  const loadGame = ({game, notes}: ImportedGame) => {
+    resetHintMode();
+    hintHistory.current.clear();
+    logicRef.current = undefined;
+    setReviewIndex(undefined);
+    setLogicStep(undefined);
+    setHintCandidates(undefined);
+    setHintActivationKey(0);
+    setAnnotationRequest(undefined);
+    setCompletedCells([]);
+    setWinnerModalOpen(false);
+    setSettingsOpen(false);
+    importedNotes.current = notes;
+    setImportVersion(version => version + 1);
+    timer.start(game.secondsElapsed);
+    const solved = game.board.isSolved();
+    if (game.isPaused || solved || !pageIsVisible) timer.pause();
+    setState(previous => ({
+      ...previous, ...resetStateCommons, sudoku: game.board, initialBoardIsSolved: solved,
+      currentDifficulty: game.currentDifficulty, achievedRating: game.achievedRating,
+      solutionShown: game.solutionShown, secondsElapsed: game.secondsElapsed,
+      isPaused: game.isPaused, timerEnabled: game.timerEnabled,
+    }));
+    addGameMessage({text: 'Game imported.', duration: 2500});
+  };
+
   const settingsConfiguration = (<>
               <GeneratorConfiguration
                 numberOfClues={state.numberOfClues}
@@ -699,6 +738,9 @@ export const Game = (props: GameProps) => {
                 numberOfFilledCellsInCurrentPuzzle={state.sudoku.getNumberOfFilledCells()}
               />
               {props.appearanceControl}
+              <GameFiles busy={state.isWorking || state.sudoku.isEmpty()}
+                serialize={() => exportGame(snapshot(), notesHistoryRef.current?.snapshot().notes ?? {})}
+                onImport={file => setConfirmation({title: 'Import game', description: 'Replace the current puzzle and pencil notes with this saved game?', action: () => loadGame(file)})}/>
               </>);
 
   const showInlineSettings = desktopSettings && !explainerExpanded;
@@ -809,7 +851,7 @@ export const Game = (props: GameProps) => {
                 action: branchFromHint,
               })}>Play from this hint</Button>
             </div>}
-            <Board
+            <Board key={importVersion}
                 touchKeypad={mobileHints}
                 boardFocusRequest={boardFocusRequest}
                 preview={preview}

@@ -1,6 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" fill="#0b2633"/>
-<path d="M96 96H416V416H96Z M96 202H416 M96 310H416 M202 96V416 M310 96V416" fill="none" stroke="#345663" stroke-width="5"/>
-<path d="M168 152H212V238L285 152H342L254 251L350 360H291L212 268V360H168Z" fill="#8ee9e7"/>
-<rect x="322" y="322" width="38" height="38" rx="5" fill="#ffdf86"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Ksuduo puzzle cube</title>
+  <defs>
+    <linearGradient id="top" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#d6fff1"/><stop offset="1" stop-color="#63d9cc"/>
+    </linearGradient>
+    <g id="grid" fill="none" stroke="#123b4b">
+      <path stroke-width=".32" opacity=".58" d="M4 0v36m4-36v36m8-36v36m4-36v36m8-36v36m4-36v36M0 4h36M0 8h36M0 16h36M0 20h36M0 28h36M0 32h36"/>
+      <path stroke-width="1" d="M12 0v36m12-36v36M0 12h36M0 24h36"/>
+    </g>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M64 5 121 32v62l-57 29L7 94V32Z" fill="#133746" stroke="#133746" stroke-width="6"/>
+    <g transform="matrix(1.5833 .7778 -1.5833 .7778 64 5)">
+      <path d="M0 0h36v36H0z" fill="url(#top)"/>
+      <path d="M12 12h12v12H12z" fill="#ffdb83"/>
+      <use href="#grid"/>
+    </g>
+    <g transform="matrix(1.5833 .7778 0 1.6667 7 33)">
+      <path d="M0 0h36v36H0z" fill="#309fa7"/><use href="#grid"/>
+    </g>
+    <g transform="matrix(1.5833 -.7778 0 1.6667 64 61)">
+      <path d="M0 0h36v36H0z" fill="#467899"/><use href="#grid"/>
+    </g>
+    <path d="m7 33 57 28 57-28M64 61v60" fill="none" stroke="#c1ffed" stroke-width="1.8"/>
+  </g>
 </svg>

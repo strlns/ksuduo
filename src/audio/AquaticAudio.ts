@@ -198,6 +198,21 @@ export class AquaticAudio {
         const score = soundscapes[this.style];
         if (!('color' in score)) return carrier;
         const color = score.color, ctx = this.context;
+        if (color.kind === 'formant') {
+            // Slide between two vowel resonances. Short move sounds use the same
+            // resonances as the slow pads, swept over the move's own envelope.
+            const mix = ctx.createGain();
+            mix.gain.value = .72;
+            color.vowels.forEach((frequency, index) => {
+                const band = ctx.createBiquadFilter();
+                band.type = 'bandpass';
+                band.Q.value = index ? 1.8 : 1.1;
+                band.frequency.setValueAtTime(frequency * (index ? 1.25 : .72), start);
+                band.frequency.exponentialRampToValueAtTime(frequency, start + length * .65);
+                carrier.connect(band).connect(mix);
+            });
+            return mix;
+        }
         if (color.kind === 'drive') {
             const drive = ctx.createWaveShaper();
             drive.curve = Float32Array.from({length: 129}, (_, i) =>
@@ -270,6 +285,12 @@ export class AquaticAudio {
         if (this.style !== 'lagoon') {
             // Stagger individual swells so their partials move through the hall in waves.
             notes.forEach((note, index) => this.swell(note, index));
+            if ('answer' in score) {
+                for (const [slot, chordTone, octave, length] of score.answer) {
+                    this.tone(notes[chordTone] + octave * 12, length, .02,
+                        Math.min(.38, length * .16), slot * score.period / 16);
+                }
+            }
             if ('beats' in score) {
                 for (const [slot, interval] of score.beats) {
                     const zap = interval < 0;

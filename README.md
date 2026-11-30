@@ -17,6 +17,11 @@ Scroll vertically to reach About; settings and detailed information open in dial
 Enter numbers with your keyboard or device keypad. Undo, reset, pause and a timer
 are available; Show Solution reveals the completed board.
 
+Under **Puzzle settings → Game file**, use **Export JSON** to take a game to another
+device. **Import JSON** restores the puzzle, entered digits, hint placements, pencil
+notes, move history and timer after you confirm. The file omits the cached answer.
+Ksuduo checks that the original clues have a unique solution when it opens the file.
+
 The **pencil icon** toggles Notes mode (highlighted when active). Type a digit or use the note buttons to add or remove
 it. Impossible marks are rejected with a brief explanation of the conflicting unit. The compact digit strip lets you toggle marks without returning to the keyboard.
 **Annotate** fills the selected cell’s notes with its remaining candidates. The
@@ -247,14 +252,16 @@ sets the sound of entries, hints and completions in FX-only mode.
 - **Kelp Forest** lets voices drift in one at a time, with upward-bending touch sounds.
 - **Glass Grotto** opens and closes its filter over suspended chords and long glassy plonks.
 
-Five more scores add sparse percussion to the same echo and reverb chamber. Each
-has a quicker attack and a shorter tail on move sounds.
+The other scores share the echo and reverb chamber and have their own move sounds.
 
 - **Ballast Shift** uses sub-octave FM and sets a low plonk against a descending zap in a four-hit phrase.
 - **Relay Echo** uses a near-double-frequency FM modulator and answers a high bent note with a quieter fifth two subdivisions later.
 - **Silt Drift** slowly flanges the pad and leaves long rests between three taps beneath a slow, dark sweep.
 - **Moon Pool** shapes the pad with slow tremolo and pairs two close hits halfway through a bright suspended chord.
 - **Thermal Vent** runs a five-hit pattern over a softly saturated sawtooth swell.
+- **Hadal Lanterns** spaces three pings across a seventeen-second FM swell and lets each echo fade between hits.
+- **Bathyal Choir** sweeps two vowel resonances through a low sustained chord. A higher voice answers in the gaps.
+- **Cable Traffic** pairs a clipped two-note call with syncopated taps and a dotted echo. Move sounds use metallic FM with a short downward bend.
 
 Effects have a gently brighter, softened top end and a quiet filtered tape delay
 with slow, randomized drift. Frequent interactions stay softer than occasional accents,
