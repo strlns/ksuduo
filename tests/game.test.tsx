@@ -4,7 +4,11 @@ import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library
 import userEvent from '@testing-library/user-event';
 import {App} from '../src/components/App/App';
 import {GenerateButton} from '../src/components/Generator/GenerateButton';
-import {GENERATOR_CODE} from '../src/algorithm/generator/generator';
+import {DIFFICULTY_LEVEL, GENERATOR_CODE} from '../src/algorithm/generator/generator';
+import {generateChallenge} from '../src/algorithm/generator/generateChallenge';
+import {applyLogicStep, candidatesFor, MAX_LOGIC_LEVEL, nextHintStep} from '../src/algorithm/solver/logical';
+import {persist} from '../src/persistence/localStorage';
+import {Sudoku} from '../src/model/Sudoku';
 import {MSGEVT_SOURCE, WORKER_ACTIONS} from '../src/worker/protocol';
 import {makeBoard, puzzle} from './fixtures';
 
@@ -103,6 +107,13 @@ describe('gameplay migration baseline', () => {
         fireEvent.change(screen.getByRole('slider'), {target: {value: '17'}});
         expect(screen.getByText('For 17–20 clues, the generator uses verified 17-clue puzzles to reach the selected count quickly.')).toBeTruthy();
         expect(screen.queryByText(/Searching for a puzzle with few clues can take longer/)).toBeNull();
+        for (const [mode, description] of [[DIFFICULTY_LEVEL.EXPERT, /26 clues.*XYZ-Wing/], [DIFFICULTY_LEVEL.ULTRA_HARD_ESCARGOT, /23 clues.*saved solution/]] as const) {
+            fireEvent.change(select, {target: {value: String(mode)}});
+            expect(screen.queryByRole('slider')).toBeNull();
+            expect(screen.getByText(description)).toBeTruthy();
+        }
+        fireEvent.change(select, {target: {value: String(DIFFICULTY_LEVEL.EXTRA_HARD)}});
+        expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('17');
         fireEvent.change(select, {target: {value: '3'}});
         expect(screen.queryByRole('slider')).toBeNull();
         fireEvent.click(screen.getByRole('button', {name: /^Done$/}));
@@ -158,6 +169,37 @@ describe('gameplay migration baseline', () => {
         fireEvent.click(screen.getAllByTitle('Close')[0]);
         await waitFor(() => expect(screen.queryByText('How to play?')).toBeNull());
     });
+});
+
+it.each([DIFFICULTY_LEVEL.EXPERT, DIFFICULTY_LEVEL.ULTRA_HARD_ESCARGOT])('reveals saved-solution digits only in Escargot (%i)', async currentDifficulty => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+        const board = generateChallenge('escargot');
+        const probe = Sudoku.cloneWithoutHistory(board);
+        const candidates = candidatesFor(probe);
+        let steps = 0;
+        for (let step = nextHintStep(probe, candidates, MAX_LOGIC_LEVEL); step; step = nextHintStep(probe, candidates, MAX_LOGIC_LEVEL)) {
+            applyLogicStep(probe, candidates, step);
+            steps++;
+        }
+        expect(steps).toBeGreaterThan(0);
+        expect(probe.isSolved()).toBe(false);
+        persist({board, currentDifficulty, secondsElapsed: 0, isPaused: false, timerEnabled: false, solutionShown: false});
+        render(<App/>);
+        await addHint();
+        const hint = screen.getByRole('button', {name: 'Add Hint'});
+        for (let i = 1; i < steps; i++) fireEvent.click(hint);
+        const atStall = values();
+        expect(atStall).toEqual(probe.getFlatValues());
+        fireEvent.click(hint);
+        if (currentDifficulty === DIFFICULTY_LEVEL.ULTRA_HARD_ESCARGOT) {
+            expect(values().filter(Boolean)).toHaveLength(atStall.filter(Boolean).length + 1);
+            expect(screen.getByText(/was filled in from the saved solution/, {selector: '.explainer-summary'})).toBeTruthy();
+        } else {
+            expect(values()).toEqual(atStall);
+            expect(screen.getByText('No supported logical hint is available from this position.')).toBeTruthy();
+        }
+    } finally {random.mockRestore();}
 });
 
 it('replaces the generate icon with an aligned, accessible busy indicator', () => {

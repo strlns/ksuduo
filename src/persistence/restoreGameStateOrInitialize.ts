@@ -1,4 +1,4 @@
-import {rateLogical, type LogicLevel} from '../algorithm/solver/logical';
+import {MAX_LOGIC_LEVEL, rateLogical, type LogicLevel} from '../algorithm/solver/logical';
 import {BOARD_SIZE} from "../model/Board";
 import {Sudoku} from "../model/Sudoku";
 import {Solution} from "../algorithm/solver/solver";
@@ -20,7 +20,7 @@ export const restoreGameStateOrInitialize = (): GameStateSerializable => {
             }
             const givens = Sudoku.cloneWithoutHistory(sudoku);
             givens.reset();
-            const achievedRating = Number.isInteger(data[8]) && data[8] >= 0 && data[8] <= 4
+            const achievedRating = Number.isInteger(data[8]) && data[8] >= 0 && data[8] <= MAX_LOGIC_LEVEL
                 ? data[8] as LogicLevel : rateLogical(givens);
             return {
                 achievedRating,

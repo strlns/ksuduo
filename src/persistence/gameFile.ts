@@ -1,5 +1,7 @@
 import {solveCheckUnique} from '../algorithm/solver/solverBacktracking';
-import {rateLogical} from '../algorithm/solver/logical';
+import {MAX_LOGIC_LEVEL, rateLogical} from '../algorithm/solver/logical';
+import {challengeForDifficulty, difficultyNames} from '../algorithm/generator/generator';
+import {challengeRules} from '../algorithm/generator/generateChallenge';
 import {BOARD_SIZE} from '../model/Board';
 import {Sudoku} from '../model/Sudoku';
 import type {CellData} from '../model/CellData';
@@ -33,8 +35,8 @@ export function importGame(json: string): ImportedGame {
     if (!Array.isArray(result)) throw new Error('Could not verify a unique solution for these clues.');
     const solution = result;
     requireValid(integer(data.secondsElapsed, 0, Number.MAX_SAFE_INTEGER) &&
-        integer(data.currentDifficulty, 0, 4) &&
-        (data.achievedRating === undefined || integer(data.achievedRating, 0, 4)) &&
+        integer(data.currentDifficulty, 0, difficultyNames.length - 1) &&
+        (data.achievedRating === undefined || integer(data.achievedRating, 0, MAX_LOGIC_LEVEL)) &&
         [data.isPaused, data.timerEnabled, data.solutionShown].every(flag => typeof flag === 'boolean'));
     requireValid(data.notes && typeof data.notes === 'object' && !Array.isArray(data.notes));
     for (const [key, digits] of Object.entries(data.notes)) {
@@ -44,7 +46,12 @@ export function importGame(json: string): ImportedGame {
     const board = new Sudoku();
     board.initWithNumbers(data.givens, false);
     board.setSolution(solution);
-    const achievedRating = data.achievedRating ?? rateLogical(board);
+    const challenge = challengeForDifficulty(data.currentDifficulty);
+    const achievedRating = challenge || data.achievedRating === undefined ? rateLogical(board) : data.achievedRating;
+    if (challenge) {
+        const {clues, rating} = challengeRules[challenge];
+        requireValid(board.getNumberOfHints() === clues && achievedRating === rating);
+    }
     const clues = board.getFlatCells();
     function decode(values: unknown): CellData[] {
         requireValid(Array.isArray(values) && values.length === BOARD_SIZE);

@@ -10,6 +10,7 @@ import {generateLogical} from "./generatorLogical";
 import { isError } from "lodash-es";
 import {logicalProfile, logicLevelNames} from "../solver/logical";
 import {solveCheckUnique} from "../solver/solverBacktracking";
+import {generateChallenge, type Challenge} from './generateChallenge';
 
 export enum DIFFICULTY_LEVEL {
   EASY,
@@ -17,6 +18,18 @@ export enum DIFFICULTY_LEVEL {
   HARD,
   EASY_NEW,
   EXTRA_HARD,
+  EXPERT,
+  ULTRA_HARD_ESCARGOT,
+}
+
+export const difficultyNames = [
+  logicLevelNames[1], logicLevelNames[2], logicLevelNames[3], logicLevelNames[0], logicLevelNames[4], logicLevelNames[5],
+  'Ultra Hard (Escargot)',
+] as const;
+
+export function challengeForDifficulty(difficulty: DIFFICULTY_LEVEL): Challenge | undefined {
+  if (difficulty === DIFFICULTY_LEVEL.EXPERT) return 'expert';
+  if (difficulty === DIFFICULTY_LEVEL.ULTRA_HARD_ESCARGOT) return 'escargot';
 }
 
 export enum GENERATOR_CODE {
@@ -37,6 +50,13 @@ export default function generateRandomSudoku(
 ): GeneratorResult {
   try {
     if (!Number.isFinite(numberOfClues)) throw new Error("Invalid clue count.");
+    const challenge = challengeForDifficulty(difficulty);
+    if (challenge) {
+      const board = generateChallenge(challenge);
+      return [GENERATOR_CODE.OK, board, challenge === 'expert'
+        ? 'Rated Expert by the app’s solving techniques.'
+        : 'Escargot-inspired challenge · beyond the app’s logical techniques.'];
+    }
     if (![DIFFICULTY_LEVEL.EASY_NEW, DIFFICULTY_LEVEL.EASY, DIFFICULTY_LEVEL.MEDIUM, DIFFICULTY_LEVEL.HARD, DIFFICULTY_LEVEL.EXTRA_HARD].includes(difficulty)) throw new Error("Invalid difficulty.");
     const level = difficulty === DIFFICULTY_LEVEL.EASY_NEW ? 0 :
       difficulty === DIFFICULTY_LEVEL.EASY ? 1 : difficulty === DIFFICULTY_LEVEL.MEDIUM ? 2 : difficulty === DIFFICULTY_LEVEL.HARD ? 3 : 4;

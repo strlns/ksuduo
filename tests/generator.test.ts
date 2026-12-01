@@ -3,11 +3,55 @@ import {Sudoku} from '../src/model/Sudoku';
 import {isTriviallySolvable} from '../src/algorithm/transformations';
 import {generateLogical} from '../src/algorithm/generator/generatorLogical';
 import generateSudoku, {DIFFICULTY_LEVEL, GENERATOR_CODE} from '../src/algorithm/generator/generator';
-import {applyLogicStep, candidatesFor, logicalProfile, nextHintStep, solveLogical} from '../src/algorithm/solver/logical';
+import {applyLogicStep, candidatesFor, logicalProfile, MAX_LOGIC_LEVEL, nextHintStep, rateLogical, solveLogical} from '../src/algorithm/solver/logical';
 import {solveCheckUnique, SOLVER_FAILURE} from '../src/algorithm/solver/solverBacktracking';
 import {makeBoard, solution} from './fixtures';
 
 afterEach(() => vi.restoreAllMocks());
+
+it.each([
+    ['Hidden pair', '008300002090000070300000849100000904020600000000549000504080300901020008060000000'],
+    ['Naked triple', '060007050000839026900006004007000061609000200040300090500900000100008003000400000'],
+    ['XYZ-Wing', '108050006609000004040000000070001050000070000405080300080005940002039007090000600'],
+])('uses an explained %s to complete an Expert grid', (technique, givens) => {
+    const board = new Sudoku();
+    board.initWithNumbers(Array.from(givens, Number), false);
+    expect(solveLogical(board, 4)).toBeUndefined();
+    expect(rateLogical(board)).toBe(MAX_LOGIC_LEVEL);
+    const solution = solveCheckUnique(board);
+    if (!Array.isArray(solution)) throw new Error('Expected a unique solution');
+    const candidates = candidatesFor(board);
+    let demonstrated = false;
+    for (let count = 0; count < 810 && !board.isSolved(); count++) {
+        const step = nextHintStep(board, candidates, MAX_LOGIC_LEVEL);
+        if (!step) throw new Error('Expert stopped before the grid was complete');
+        demonstrated ||= step.technique === technique && step.explanation.length > 0;
+        for (const cell of step.targets) {
+            expect(step.value === solution[cell.y * 9 + cell.x]).toBe(step.placement);
+        }
+        applyLogicStep(board, candidates, step);
+    }
+    expect(demonstrated).toBe(true);
+    expect(board.getFlatValues()).toEqual(solution);
+});
+
+it.each([
+    [DIFFICULTY_LEVEL.EXPERT, 26, MAX_LOGIC_LEVEL],
+    [DIFFICULTY_LEVEL.ULTRA_HARD_ESCARGOT, 23, undefined],
+] as const)('generates the fixed clue count and expected rating for challenge %i', (difficulty, clues, rating) => {
+    let state = 27;
+    vi.spyOn(Math, 'random').mockImplementation(() => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32));
+    const presentations = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+        const [code, board] = generateSudoku(37, difficulty, i % 2 === 0);
+        expect(code).toBe(GENERATOR_CODE.OK);
+        expect(board!.getNumberOfHints()).toBe(clues);
+        expect(rateLogical(board!)).toBe(rating);
+        expect(solveCheckUnique(board!)).toEqual(board!.getSolution());
+        presentations.add(board!.getFlatValues().join(''));
+    }
+    expect(presentations.size).toBe(12);
+});
 
 it('never accepts an ambiguous four-cell rectangle as trivially solvable', () => {
     const board = new Sudoku();

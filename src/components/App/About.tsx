@@ -71,6 +71,11 @@ export default ({saveBeforeUpdate, busy}: {saveBeforeUpdate: () => boolean; busy
                     See the <a href="https://github.com/grkuntzmd/sudoku#go-sudoku">source and attribution record</a>.
                 </p>
                 <p>
+                    Expert draws from original 26-clue puzzles that the step solver can finish. Ultra Hard (Escargot)
+                    draws from original 23-clue puzzles and can reveal a saved-solution digit when logical hints run out.
+                    {' '}<a href="https://www.sudokuwiki.org/Escargot">Read about the AI Escargot inspiration</a>.
+                </p>
+                <p>
                     The general search starts with a random complete solution and removes clues.
                     A removal is kept only if the puzzle can still be solved using the techniques allowed at your chosen level.
                     An independent solver checks that the final puzzle has exactly one solution.

@@ -8,7 +8,7 @@ import {Menu, MenuItem, Tooltip, useMediaQuery} from '@mui/material';
 import {MoreHorizRounded} from '@mui/icons-material';
 import {Checkbox, FormControlLabel, Dialog, DialogTitle, DialogContent, DialogActions} from "@mui/material";
 import {MessageQueue} from "../Message/MessageQueue";
-import {Candidates, candidatesFor, nextHintStep, applyLogicStep, LogicStep, techniqueExplanation, rateLogical, logicLevelNames, LogicLevel} from "../../algorithm/solver/logical";
+import {Candidates, candidatesFor, nextHintStep, applyLogicStep, LogicStep, techniqueExplanation, rateLogical, logicLevelNames, LogicLevel, MAX_LOGIC_LEVEL} from "../../algorithm/solver/logical";
 import { ThemeProvider } from "@mui/material/styles";
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,7 +18,10 @@ import generateRandomSudoku, {
   DIFFICULTY_LEVEL,
   GENERATOR_CODE,
   GeneratorResult,
+  challengeForDifficulty,
+  difficultyNames,
 } from "../../algorithm/generator/generator";
+import {challengeRules} from '../../algorithm/generator/generateChallenge';
 import {
   CheckCircleRounded,
   EmojiObjectsRounded,
@@ -228,6 +231,8 @@ export const Game = (props: GameProps) => {
     setArrivalVersion(version => version + 1);
     if (focusBoard) setBoardFocusRequest(version => version + 1);
   };
+  const selectedChallenge = challengeForDifficulty(state.difficulty);
+  const requestedClues = selectedChallenge ? challengeRules[selectedChallenge].clues : state.numberOfClues;
   const generateBoard = (focusBoard: boolean) => {
     closeHintDialogs();
     setHintActivationKey(0);
@@ -248,7 +253,7 @@ export const Game = (props: GameProps) => {
       }));
       sudokuWorker.postMessage({
         source: MSGEVT_SOURCE,
-        data: [WORKER_ACTIONS.GENERATE, state.numberOfClues, state.difficulty],
+        data: [WORKER_ACTIONS.GENERATE, requestedClues, state.difficulty],
       });
       const listener = (event: MessageEvent) => {
         const result = event.data as GeneratorResultFromWorker;
@@ -259,7 +264,7 @@ export const Game = (props: GameProps) => {
         setState((prevState) => ({
           ...prevState,
           ...resetStateCommons,
-          currentDifficulty: state.difficulty,
+          currentDifficulty: result[1] ? state.difficulty : prevState.currentDifficulty,
           ...stateFromGenerator(result),
         }));
         if (result[1]) puzzleArrived(focusBoard);
@@ -274,14 +279,14 @@ export const Game = (props: GameProps) => {
         setState((prevState) => ({ ...prevState, isWorking: true }));
         setTimeout(() => {
           const result = generateRandomSudoku(
-            state.numberOfClues,
+            requestedClues,
             state.difficulty,
             true
           );
           setState((prevState) => ({
             ...prevState,
             ...resetStateCommons,
-            currentDifficulty: state.difficulty,
+            currentDifficulty: result[1] ? state.difficulty : prevState.currentDifficulty,
             ...stateFromGenerator(result),
           }));
           if (result[1]) puzzleArrived(focusBoard);
@@ -611,9 +616,6 @@ export const Game = (props: GameProps) => {
    */
   const giveHint = (): void => {
     if (!(state.isWorking || state.sudoku.isSolved())) {
-      playAquaticCue('hint');
-      setHintActivationKey(key => key + 1);
-      setReviewIndex(undefined);
       const sudoku = cloneDeep(state.sudoku);
 
       const signature = sudoku.getFlatValues().join('');
@@ -623,8 +625,9 @@ export const Game = (props: GameProps) => {
         const wronglyFilledCells = sudoku.getWronglyFilledCells();
         if (wronglyFilledCells.length) choice = {kind: 'correction', cell: pickRandomArrayValue(wronglyFilledCells)};
         else {
-          let step = nextHintStep(sudoku, candidates);
-          if (!step) {
+          const currentChallenge = challengeForDifficulty(state.currentDifficulty);
+          let step = nextHintStep(sudoku, candidates, currentChallenge ? MAX_LOGIC_LEVEL : 4);
+          if (!step && currentChallenge === 'escargot') {
             const fallback = getCellWithMinPossAndValueFromSolution(sudoku);
             if (fallback) step = {
               technique: 'Saved solution', placement: true, value: fallback[1], sources: [], targets: [fallback[0]],
@@ -636,9 +639,12 @@ export const Game = (props: GameProps) => {
         }
       }
       if (!choice) {
-        addGameMessage({text: 'Error giving hint.', duration: 6000});
+        addGameMessage({text: 'No supported logical hint is available from this position.', duration: 6000});
         return;
       }
+      playAquaticCue('hint');
+      setHintActivationKey(key => key + 1);
+      setReviewIndex(undefined);
       if (choice.kind === 'correction') {
         fixError(choice.cell, choice, candidates);
         return;
@@ -707,7 +713,10 @@ export const Game = (props: GameProps) => {
 
   const percentFilled = () =>
     (state.sudoku.getNumberOfCorrectlyFilledCells() / BOARD_SIZE) * 100;
-  const difficultyLabel = () => state.achievedRating === undefined ? 'Unrated' : logicLevelNames[state.achievedRating];
+  const difficultyLabel = () => {
+    if (state.currentDifficulty === DIFFICULTY_LEVEL.ULTRA_HARD_ESCARGOT) return difficultyNames[state.currentDifficulty];
+    return state.achievedRating === undefined ? 'Unrated' : logicLevelNames[state.achievedRating];
+  };
 
   const loadGame = ({game, notes}: ImportedGame) => {
     closeHintDialogs();
@@ -1020,7 +1029,7 @@ export const Game = (props: GameProps) => {
                 <Typography component="h2" variant="subtitle2">Puzzle settings</Typography>
                 {settingsConfiguration}
               </section> : <Button className="settings-trigger" variant="outlined" endIcon={<ExpandMoreRounded/>} aria-label="Puzzle settings" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
-                {['Easy', 'Medium', 'Hard', 'Easiest', 'Extra Hard'][state.difficulty]} · {state.numberOfClues} hints goal
+                {difficultyNames[state.difficulty]} · {selectedChallenge ? `${requestedClues} clues` : `${requestedClues}-clue goal`}
               </Button>}
 
             </PaperBox>
@@ -1118,9 +1127,11 @@ export const Game = (props: GameProps) => {
             <li><strong>Medium:</strong> also locked candidates — pointing and claiming between a box and a line.</li>
             <li><strong>Hard:</strong> also naked pairs — two cells reserve the same two candidates in a unit.</li>
             <li><strong>Extra Hard:</strong> also X-Wing and Swordfish (patterns across parallel lines), and XY-Wing (a pivot and two wings force a candidate elimination).</li>
+            <li><strong>Expert:</strong> 26 clues, with hidden pairs, naked triples and XYZ-Wing available as additional explained steps.</li>
+            <li><strong>Ultra Hard (Escargot):</strong> 23 clues in an original puzzle that goes beyond the Expert solver. Once logical hints run out, a hint can fill a digit from the saved solution.</li>
           </ul>
           <p>Easiest guarantees a solve using naked singles alone. The hint assistant still prefers row, column and block explanations (hidden singles), so the same forced digit may be explained in a different way.</p>
-          <p>The generator first tries up to three puzzles to match your requested grade. If Hard or Extra Hard is still missed, it can explore up to four additional minimal unique puzzles and restore clues until the permitted techniques solve them. For Medium, Hard and Extra Hard, a bounded extra pass can remove more clues and restore those that preserve the need for the requested technique. For Hard and Extra Hard, the generator also compares removals and exchanges to see which make advanced techniques necessary earlier. If either goal is missed, the generator looks for a closer match by exchanging clues or restoring them to a smaller puzzle. The displayed rating is the lowest level that solves the puzzle using this app’s techniques.</p>
+          <p>For Easiest through Extra Hard, the general search first tries up to three puzzles to match your requested grade. If Hard or Extra Hard is still missed, it can explore up to four additional minimal unique puzzles and restore clues until the permitted techniques solve them. For Medium, Hard and Extra Hard, a bounded extra pass can remove more clues and restore those that preserve the need for the requested technique. For Hard and Extra Hard, the generator also compares removals and exchanges to see which make advanced techniques necessary earlier. If either goal is missed, the generator looks for a closer match by exchanging clues or restoring them to a smaller puzzle. The displayed rating is the lowest level that solves the puzzle using this app’s techniques.</p>
           <p>If the search returns an easier puzzle, the game tells you; you can generate again. The message shows the actual count if the search misses the clue goal. Fewer clues do not necessarily mean a harder puzzle.</p>
           {state.generatorMessage && <p><strong>This puzzle:</strong> {state.generatorMessage}</p>}
         </DialogContent>

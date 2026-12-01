@@ -111,12 +111,14 @@ and hints:
 | Medium | Also locked candidates: pointing and claiming between a box and a line |
 | Hard | Also naked pairs: two cells reserve the same two candidates in a unit |
 | Extra Hard | Also X-Wing, XY-Wing and basic Swordfish, with visual elimination hints |
+| Expert | Also hidden pairs, naked triples and XYZ-Wing, with an explained step for every deduction |
+| Ultra Hard (Escargot) | Uses the Expert solver for hints, then can reveal a digit from the saved solution |
 
 Ordinary clue removal preserves a complete logical solving path. Advanced search
 can dig through harder unique puzzles and restore clues until the selected
 techniques solve them. A separate backtracking solver checks final uniqueness.
 
-The generator first tries up to three puzzles, with bounded refinement and
+For Easiest through Extra Hard, the general search first tries up to three puzzles, with bounded refinement and
 additional minimal-puzzle repair attempts for missed Hard/Extra Hard grades.
 For those two levels, a final search compares clue removals and exchanges to make
 singles run out and the requested techniques become necessary earlier in the solve.
@@ -130,6 +132,13 @@ seed whose uniqueness and requested logical grade are checked. The displayed
 rating is the lowest level that solves the puzzle using **this app's techniques**,
 not a universal measure of human difficulty. If the search returns an easier puzzle,
 the game tells you; you can generate again. It reports the actual count when it misses the clue goal. Fewer clues do not necessarily mean a harder puzzle.
+
+Expert has 26 clues and requires at least one of its additional techniques.
+Ultra Hard (Escargot) has 23 clues and goes beyond the Expert solver. Both modes
+sample original, independently generated grids and shuffle their presentation
+when the difficulty stays the same. Every returned puzzle has one solution.
+Only Ultra Hard can reveal a value from the saved solution after logical
+deductions run out. [AI Escargot inspiration](https://www.sudokuwiki.org/Escargot)
 
 ## Run locally
 

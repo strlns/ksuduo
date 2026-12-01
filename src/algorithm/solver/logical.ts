@@ -2,7 +2,8 @@ import {Sudoku} from '../../model/Sudoku';
 import {CellData, CellValue, NonEmptyCellValues} from '../../model/CellData';
 import {BOARD_SIZE} from '../../model/Board';
 
-export type LogicLevel = 0 | 1 | 2 | 3 | 4;
+export type LogicLevel = 0 | 1 | 2 | 3 | 4 | 5;
+export const MAX_LOGIC_LEVEL = 5;
 export interface LogicStep {
     technique: string;
     explanation: string;
@@ -15,6 +16,8 @@ export interface LogicStep {
 }
 export type Candidates = Map<number, CellValue[]>;
 const key = (c: CellData) => c.y * 9 + c.x;
+const at = (c: CellData) => `r${c.y + 1}c${c.x + 1}`;
+const sees = (a: CellData, b: CellData) => a !== b && (a.x === b.x || a.y === b.y || a.blockIndex === b.blockIndex);
 export function candidatesFor(board: Sudoku): Candidates {
     const cells = board.getFlatCells();
     const rows = new Uint16Array(9), columns = new Uint16Array(9), blocks = new Uint16Array(9);
@@ -36,7 +39,6 @@ export function candidatesFor(board: Sudoku): Candidates {
 export function nextLogicStep(board: Sudoku, candidates: Candidates, level: LogicLevel = 4): LogicStep | undefined {
     const cells = board.getEmptyCells();
     const values = (c: CellData) => candidates.get(key(c)) ?? [];
-    const at = (c: CellData) => `r${c.y + 1}c${c.x + 1}`;
     for (const c of cells) if (values(c).length === 1) return {
         technique: 'Naked single', explanation: `${at(c)} has only one candidate: ${values(c)[0]}.`,
         sources: [c], targets: [c], value: values(c)[0], placement: true,
@@ -72,7 +74,65 @@ export function nextLogicStep(board: Sudoku, candidates: Candidates, level: Logi
                 sources, targets, value, placement: false};
         }
     }
-    if (level >= 4) return findFish(board, candidates, 2) ?? findXYWing(board, candidates) ?? findFish(board, candidates, 3);
+    if (level < 4) return;
+    const extraHard = findFish(board, candidates, 2) ?? findXYWing(board, candidates) ?? findFish(board, candidates, 3);
+    if (extraHard || level === 4) return extraHard;
+    return findHiddenPair(units, values) ?? findNakedTriple(units, values) ?? findXYZWing(cells, values);
+}
+
+type CandidatesInCell = (cell: CellData) => CellValue[];
+
+/** Two digits whose only positions in a unit are the same two cells. */
+function findHiddenPair(units: CellData[][], values: CandidatesInCell): LogicStep | undefined {
+    for (const unit of units) {
+        const empty = unit.filter(cell => !cell.value);
+        const eligible = NonEmptyCellValues.map(digit => ({digit, cells: empty.filter(cell => values(cell).includes(digit))}))
+            .filter(({cells}) => cells.length === 2);
+        for (const [i, first] of eligible.entries()) for (const second of eligible.slice(i + 1)) {
+            if (first.cells[0] !== second.cells[0] || first.cells[1] !== second.cells[1]) continue;
+            const sources = first.cells;
+            const value = sources.flatMap(values).find(candidate => candidate !== first.digit && candidate !== second.digit);
+            if (value === undefined) continue;
+            const targets = sources.filter(cell => values(cell).includes(value));
+            return {technique: 'Hidden pair', sources, targets, value, placement: false,
+                explanation: `In this unit, ${first.digit} and ${second.digit} can only go in ${sources.map(at).join(' and ')}. Remove ${value} from ${targets.map(at).join(', ')}.`};
+        }
+    }
+}
+
+/** Three cells whose combined candidates are exactly three digits. */
+function findNakedTriple(units: CellData[][], values: CandidatesInCell): LogicStep | undefined {
+    for (const unit of units) {
+        const eligible = unit.filter(cell => !cell.value && values(cell).length >= 2 && values(cell).length <= 3);
+        for (let a = 0; a < eligible.length; a++) for (let b = a + 1; b < eligible.length; b++) for (let c = b + 1; c < eligible.length; c++) {
+            const sources = [eligible[a], eligible[b], eligible[c]];
+            const digits = [...new Set(sources.flatMap(values))];
+            if (digits.length !== 3) continue;
+            for (const value of digits) {
+                const targets = unit.filter(cell => !cell.value && !sources.includes(cell) && values(cell).includes(value));
+                if (targets.length) return {technique: 'Naked triple', sources, targets, value, placement: false,
+                    explanation: `${sources.map(at).join(', ')} reserve ${digits.join(', ')} in their shared unit. Remove ${value} from ${targets.map(at).join(', ')}.`};
+            }
+        }
+    }
+}
+
+/** A three-candidate pivot and two different pairs drawn from its candidates. */
+function findXYZWing(cells: CellData[], values: CandidatesInCell): LogicStep | undefined {
+    const pairs = cells.filter(cell => values(cell).length === 2);
+    for (const pivot of cells.filter(cell => values(cell).length === 3)) {
+        const digits = values(pivot);
+        const wings = pairs.filter(cell => sees(cell, pivot) && values(cell).every(value => digits.includes(value)));
+        for (const [i, first] of wings.entries()) for (const second of wings.slice(i + 1)) {
+            const common = values(first).filter(value => values(second).includes(value));
+            if (common.length !== 1) continue;
+            const [value] = common;
+            const sources = [pivot, first, second];
+            const targets = cells.filter(cell => sources.every(source => sees(cell, source)) && values(cell).includes(value));
+            if (targets.length) return {technique: 'XYZ-Wing', sources, targets, value, placement: false,
+                explanation: `Pivot ${at(pivot)} is ${digits.join('/')}. The wings ${at(first)} (${values(first).join('/')}) and ${at(second)} (${values(second).join('/')}) ensure that one of the three cells takes ${value}. Remove ${value} from ${targets.map(at).join(', ')}.`};
+        }
+    }
 }
 export function applyLogicStep(board: Sudoku, candidates: Candidates, step: LogicStep, recordHistory = false): void {
     if (step.placement) {
@@ -132,7 +192,7 @@ export function solveLogically(input: Sudoku, level: LogicLevel): boolean {
 
 /** Lowest ceiling that completes the puzzle with this app's deterministic techniques. */
 export function rateLogical(board: Sudoku): LogicLevel | undefined {
-    return logicalProfile(board, 4).rating;
+    return logicalProfile(board, MAX_LOGIC_LEVEL).rating;
 }
 
 /** The tiers share the same deduction order, so continue at each stall to profile one solve. */
@@ -152,7 +212,7 @@ export function logicalProfile(board: Sudoku, target: LogicLevel): {
     return {rating: solved ? rating : undefined, beforeNonEasy, beforeTarget};
 }
 
-export const logicLevelNames = ['Easiest', 'Easy', 'Medium', 'Hard', 'Extra Hard'] as const;
+export const logicLevelNames = ['Easiest', 'Easy', 'Medium', 'Hard', 'Extra Hard', 'Expert'] as const;
 
 /** All only-place explanations, with equal treatment of blocks, rows and columns. */
 export function unitSingleSteps(board: Sudoku, candidates: Candidates, firstOnly = false): LogicStep[] {
@@ -178,10 +238,11 @@ export function unitSingleSteps(board: Sudoku, candidates: Candidates, firstOnly
     return steps;
 }
 
-/** Presentation chooses freely among unit explanations; grading stays deterministic. */
-export function nextHintStep(board: Sudoku, candidates: Candidates): LogicStep | undefined {
+/** Keep the earlier tiers’ unit-first presentation and replay the certified order for Expert. */
+export function nextHintStep(board: Sudoku, candidates: Candidates, level: LogicLevel = 4): LogicStep | undefined {
+    if (level === MAX_LOGIC_LEVEL) return nextLogicStep(board, candidates, level);
     const steps = unitSingleSteps(board, candidates);
-    return steps.length ? steps[Math.floor(Math.random() * steps.length)] : nextLogicStep(board, candidates);
+    return steps.length ? steps[Math.floor(Math.random() * steps.length)] : nextLogicStep(board, candidates, level);
 }
 
 /** Two short teaching sentences, alongside the concrete deduction. */
@@ -194,6 +255,9 @@ export function techniqueExplanation(step: LogicStep): string {
         case 'XY-Wing': return 'The double-outlined pivot has two candidates; each choice forces one of its two wings to contain the eliminated digit. Any cell that sees both wings cannot contain that digit, even when it does not see the pivot.';
         case 'X-Wing': return 'Two parallel lines restrict this digit to the same two crossing lines, so each crossing line must receive it from the highlighted pattern. Remove the digit from other cells on those crossing lines; the mint and amber coordinate labels identify the two line sets.';
         case 'Swordfish': return 'Three parallel lines restrict this digit to three crossing lines; each crossing line must receive one of those three placements. The pattern can have missing corners, but candidates outside it on the amber crossing lines are impossible.';
+        case 'Hidden pair': return 'Two digits have only these two positions in the unit. The cells must hold the pair between them, so other candidates can be removed from those cells.';
+        case 'Naked triple': return 'These three cells can use only three digits. They reserve all three in the shared unit, so the crossed-out digit cannot appear elsewhere in it.';
+        case 'XYZ-Wing': return 'The pivot and both wings share one digit. If the pivot takes either of its other digits, a wing must take the shared digit. A cell that sees all three can therefore rule it out.';
         default: return '';
     }
 }
@@ -231,7 +295,6 @@ export function findFish(board: Sudoku, candidates: Candidates, size: 2 | 3): Lo
 /** A bivalue pivot AB sees wings AC and BC; common wing peers cannot contain C. */
 export function findXYWing(board: Sudoku, candidates: Candidates): LogicStep | undefined {
     const values = (c: CellData) => candidates.get(key(c)) ?? [];
-    const sees = (a: CellData, b: CellData) => a !== b && (a.x === b.x || a.y === b.y || a.blockIndex === b.blockIndex);
     const cells = board.getEmptyCells();
     const pairs = cells.filter(c => values(c).length === 2);
     for (const pivot of pairs) {
@@ -246,7 +309,6 @@ export function findXYWing(board: Sudoku, candidates: Candidates): LogicStep | u
                 const sources = [pivot,first,second];
                 const targets = cells.filter(c => !sources.includes(c) && sees(c,first) && sees(c,second) && values(c).includes(other));
                 if (!targets.length) continue;
-                const at = (c: CellData) => `r${c.y+1}c${c.x+1}`;
                 return {technique:'XY-Wing',placement:false,value:other,sources,targets,
                     explanation:`Pivot ${at(pivot)} is ${a}/${b}; wings ${at(first)} (${a}/${other}) and ${at(second)} (${b}/${other}) force ${other} into one wing. Remove ${other} from ${targets.map(at).join(', ')}.`};
             }
