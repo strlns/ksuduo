@@ -94,12 +94,15 @@ describe('gameplay migration baseline', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Puzzle settings'}));
         const select = screen.getByLabelText('Difficulty');
         expect(screen.queryByRole('slider')).toBeNull();
-        for (const [difficulty, minimum, maximum] of [['0', '21', '37'], ['1', '21', '29'], ['2', '18', '28'], ['4', '18', '28']]) {
+        for (const [difficulty, minimum, maximum] of [['0', '21', '37'], ['1', '21', '29'], ['2', '17', '28'], ['4', '17', '28']]) {
             fireEvent.change(select, {target: {value: difficulty}});
             const slider = screen.getByRole('slider');
             expect(slider.getAttribute('min')).toBe(minimum);
             expect(slider.getAttribute('max')).toBe(maximum);
         }
+        fireEvent.change(screen.getByRole('slider'), {target: {value: '17'}});
+        expect(screen.getByText('For 17–20 clues, the generator uses verified 17-clue puzzles to reach the selected count quickly.')).toBeTruthy();
+        expect(screen.queryByText(/Searching for a puzzle with few clues can take longer/)).toBeNull();
         fireEvent.change(select, {target: {value: '3'}});
         expect(screen.queryByRole('slider')).toBeNull();
         fireEvent.click(screen.getByRole('button', {name: /^Done$/}));
@@ -594,18 +597,71 @@ it('offers step-by-step mode after two mobile holds and permits the next hint by
         vi.useFakeTimers();
         for (let i = 0; i < 2; i++) {
             const button = screen.getByRole('button', {name: 'Next Hint (hold for 2 seconds)'});
-            fireEvent.pointerDown(button);
+            fireEvent.pointerDown(button, {pointerType: 'touch', pointerId: 1, isPrimary: true});
             act(() => vi.advanceTimersByTime(2000));
-            fireEvent.pointerUp(button);
+            fireEvent.pointerUp(button, {pointerType: 'touch', pointerId: 1, isPrimary: true});
             fireEvent.click(button, {detail: 1});
         }
         expect(screen.getByRole('dialog', {name: 'Enable step-by-step mode?'})).toBeTruthy();
         fireEvent.click(screen.getByRole('button', {name: 'Enable'}));
         act(() => vi.advanceTimersByTime(300));
         const before = values();
-        fireEvent.click(screen.getByRole('button', {name: 'Next Hint'}), {detail: 1});
+        const nextHint = screen.getByRole('button', {name: 'Next Hint'});
+        fireEvent.pointerDown(nextHint, {pointerType: 'touch', pointerId: 1, isPrimary: true});
+        fireEvent.pointerUp(nextHint, {pointerType: 'touch', pointerId: 1, isPrimary: true});
         expect(values()).not.toEqual(before);
         expect(screen.queryByRole('dialog')).toBeNull();
+        const afterTap = values();
+        fireEvent.click(screen.getByRole('button', {name: 'Add Hint'}));
+        expect(values()).not.toEqual(afterTap);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    } finally {vi.useRealTimers(); window.matchMedia = original;}
+});
+
+it('can enable both hint buttons from Add Hint after declining the one-time offer', async () => {
+    const original = window.matchMedia;
+    window.matchMedia = query => ({matches: query === '(pointer: coarse)', media: query, onchange: null,
+        addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true});
+    try {
+        await startGame();
+        vi.useFakeTimers();
+        const hold = () => {
+            const button = screen.getByRole('button', {name: 'Next Hint (hold for 2 seconds)'});
+            fireEvent.pointerDown(button, {pointerType: 'touch', pointerId: 1, isPrimary: true});
+            act(() => vi.advanceTimersByTime(2000));
+            fireEvent.pointerUp(button, {pointerType: 'touch', pointerId: 1, isPrimary: true});
+        };
+        hold();
+        hold();
+        fireEvent.click(screen.getByRole('button', {name: 'Keep holding'}));
+        act(() => vi.advanceTimersByTime(300));
+        hold();
+        hold();
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Add Hint'}));
+        fireEvent.click(screen.getByRole('checkbox', {name: 'Enable step-by-step mode for this session'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Add Hint'}));
+        act(() => vi.advanceTimersByTime(300));
+        expect(screen.getByRole('button', {name: 'Next Hint (hold for 2 seconds)'})).toBeTruthy();
+
+        await addHint();
+        const before = values();
+        const nextHint = screen.getByRole('button', {name: 'Next Hint'});
+        fireEvent.pointerDown(nextHint, {pointerType: 'touch', pointerId: 1, isPrimary: true});
+        fireEvent.pointerUp(nextHint, {pointerType: 'touch', pointerId: 1, isPrimary: true});
+        expect(values()).not.toEqual(before);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Reset'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Confirm reset puzzle'}));
+        act(() => vi.advanceTimersByTime(300));
+        expect(screen.getByRole('button', {name: 'Next Hint'})).toBeTruthy();
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        vi.useRealTimers();
+        cleanup();
+        render(<App/>);
+        expect(screen.getByRole('button', {name: 'Next Hint (hold for 2 seconds)'})).toBeTruthy();
     } finally {vi.useRealTimers(); window.matchMedia = original;}
 });
 

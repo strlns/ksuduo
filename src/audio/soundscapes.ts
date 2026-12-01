@@ -5,6 +5,16 @@ export type VoiceColor =
     | {kind: 'tremolo'; rate: number; depth: number}
     | {kind: 'drive'; amount: number};
 
+export interface Arpeggio {
+    steps: (number | null)[];
+    wave: OscillatorType;
+    cutoff: [number, number];
+    gate: number;
+    echoSteps: number;
+    feedback: number;
+    level?: number;
+}
+
 interface Soundscape {
     color?: VoiceColor;
     name: string;
@@ -20,13 +30,19 @@ interface Soundscape {
     finish: number[];
     // Sixteen subdivisions per chord. Negative offsets bend down into the note.
     answer?: [slot: number, chordTone: number, octave: number, length: number][];
+    // Negative intervals are zaps, positive intervals are clonk accents.
     beats?: [slot: number, semitones: number][];
+    arpeggio?: Arpeggio;
 }
 
 export const soundscapes = {
     lagoon: {
         name: 'Lagoon', chords: [[38,53,57,60,64],[34,53,57,62,65],[31,53,57,58,62],[33,55,57,60,64]],
         period: 9, pad: 'sine', sweep: [380,1250,420], spread: 0, echo: .48, feedback: .25,
+        arpeggio: {
+            steps: [null,null,null,null,2,3,4,null,null,null,null,null,null,null,null,null],
+            wave: 'triangle', cutoff: [480,1400], gate: .48, echoSteps: 1.5, feedback: .36, level: .31,
+        },
         fx: {wave: 'triangle', pitch: 1, bend: 1.65, tail: .78, length: 1, attack: .008},
         finish: [62,69,74,76,81,86],
     },
@@ -119,6 +135,38 @@ export const soundscapes = {
         answer: [[4,3,0,.32],[5,2,0,.24],[12,1,1,.48]],
         fx: {wave: 'sine', pitch: 1.02, bend: 2.12, tail: .62, length: .62, attack: .003},
         finish: [57,64,69,71,76,69],
+    },
+    halocline: {
+        name: 'Halocline', chords: [[36,48,55,59,62],[33,48,52,55,59],[29,45,52,55,60],[31,47,50,57,62]],
+        period: 9.6, pad: 'triangle', sweep: [250,970,325], spread: .64, echo: .77, feedback: .32,
+        arpeggio: {
+            steps: [1,2,null,4,3,null,2,6,4,null,2,3,1,null,2,4,7,null,6,3,2,null,4,null],
+            wave: 'triangle', cutoff: [650,2300], gate: .78, echoSteps: 1.5, feedback: .52,
+        },
+        fx: {wave: 'triangle', pitch: 1.03, bend: 1.62, tail: .83, length: .84, attack: .006},
+        finish: [60,67,71,74,79],
+    },
+    prism: {
+        name: 'Prism Wake', chords: [[38,50,57,60,64],[41,48,53,57,60],[36,48,55,59,62],[33,45,52,55,59]],
+        period: 7.2, pad: 'sine', sweep: [370,1220,475], spread: .31, echo: .45, feedback: .28,
+        arpeggio: {
+            steps: [2,3,4,null,6,4,3,2,null,4,7,6,2,null,4,3,6,7,4,null,3,2,6,null],
+            wave: 'sawtooth', cutoff: [380,1990], gate: .47, echoSteps: 1.5, feedback: .49,
+        },
+        beats: [[0,12],[3,-19],[6,19],[9,12],[11,-24],[14,12]],
+        fx: {wave: 'sine', pitch: 1.19, bend: 1.75, tail: .91, length: .63, attack: .004},
+        finish: [62,69,72,76,81],
+    },
+    countercurrent: {
+        name: 'Countercurrent', chords: [[31,43,50,53,57],[34,46,53,57,60],[29,41,48,52,55],[36,48,55,58,62]],
+        period: 8.64, pad: 'triangle', sweep: [185,820,265], spread: .72, echo: .63, feedback: .35,
+        arpeggio: {
+            steps: [1,null,3,2,null,4,3,6,null,2,4,null,1,2,null,4,3,null,7,6,4,2,null,3],
+            wave: 'square', cutoff: [280,1220], gate: .64, echoSteps: 2.5, feedback: .56,
+        },
+        beats: [[0,12],[4,-24],[7,19],[10,-19],[12,7],[15,19]],
+        fx: {wave: 'triangle', pitch: .82, bend: 2, tail: .72, length: .72, attack: .003},
+        finish: [55,62,65,69,74],
     },
 } satisfies Record<string, Soundscape>;
 

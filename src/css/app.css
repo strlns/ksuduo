@@ -12,9 +12,103 @@ body {
     min-height: 100%;
     margin: 0;
     position: relative;
+    isolation: isolate;
     color: #e4f0f3;
-    background: var(--water-light, linear-gradient(#04121b55, #04121b88)), url('../assets/midnight-cyan.png') center / cover fixed, var(--ocean-water, #061722);
+    background: var(--ocean-water, #061722);
 }
+
+.water-background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    isolation: isolate;
+    overflow: hidden;
+    pointer-events: none;
+    --water-photo: url('../assets/midnight-cyan.png');
+    --surface-x: 59%;
+    --water-motion: 1;
+}
+
+.water-background::before, .water-background::after, .water-light {
+    position: absolute;
+    inset: 0;
+}
+
+.water-background::before, .water-background::after {
+    background: var(--water-photo) center / cover no-repeat;
+}
+
+.water-background::before { content: ''; }
+
+.water-light {
+    z-index: 1;
+    background:
+        linear-gradient(transparent 62%, #020d1966),
+        var(--water-light, linear-gradient(#04121b55, #04121b88));
+}
+
+.water-light::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 49% 35% at var(--surface-x) -7%, #e5fff8c2, #a4f5ea87 24%,
+            color-mix(in srgb, var(--ocean-accent, #76dbcf) 32%, transparent) 58%, transparent 100%),
+        conic-gradient(from 145deg at var(--surface-x) -7%,
+            transparent, #bffbf425 8deg, transparent 15deg, #abf8f02b 24deg, transparent 31deg,
+            #d3fff623 42deg, transparent 53deg, #9fecef1e 61deg, transparent 70deg);
+    mask-image: linear-gradient(#000 12%, #0009 32%, transparent 70%);
+}
+
+@media (max-width: 599px), (pointer: coarse) {
+    .water-background {
+        --surface-x: 52%;
+        --water-motion: .58;
+        --water-drift-duration: 18s;
+        --water-reflection-duration: 15s;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .water-background::before { animation: water-drift var(--water-drift-duration, 12s) ease-in-out infinite alternate; }
+
+    .water-background::after {
+        content: '';
+        mix-blend-mode: screen;
+        mask-image: radial-gradient(ellipse at 67% 59%, #000 12%, #000b 48%, transparent 78%);
+        animation: water-reflections var(--water-reflection-duration, 9s) ease-in-out infinite alternate;
+    }
+
+    @keyframes water-drift {
+        from {
+            transform: perspective(1200px) translate(calc(-1.4% * var(--water-motion)), calc(-.8% * var(--water-motion)))
+                rotateX(calc(1.7deg * var(--water-motion))) rotateY(calc(-2.2deg * var(--water-motion))) scale(1.1);
+        }
+        50% {
+            transform: perspective(1200px) translate(calc(.4% * var(--water-motion)), calc(1.2% * var(--water-motion)))
+                rotateX(calc(-2deg * var(--water-motion))) rotateY(calc(.6deg * var(--water-motion))) scale(calc(1.1 + .02 * var(--water-motion)));
+        }
+        to {
+            transform: perspective(1200px) translate(calc(1.7% * var(--water-motion)), calc(-.6% * var(--water-motion)))
+                rotateX(calc(1.1deg * var(--water-motion))) rotateY(calc(2.4deg * var(--water-motion))) scale(1.1);
+        }
+    }
+
+    @keyframes water-reflections {
+        from {
+            transform: translate(calc(1.4% * var(--water-motion)), calc(.8% * var(--water-motion))) scale(1.14) skewX(calc(2deg * var(--water-motion)));
+            opacity: .2;
+        }
+        to {
+            transform: translate(calc(-2.1% * var(--water-motion)), calc(-.6% * var(--water-motion)))
+                scale(calc(1.14 + .05 * var(--water-motion))) skewX(calc(-1.5deg * var(--water-motion)));
+            opacity: .34;
+        }
+    }
+}
+
+.app-shell.MuiContainer-root { padding-block-start: .5rem; }
+.game.MuiGrid-root { position: relative; z-index: 3; }
 
 fieldset {
     border: 0;
@@ -94,7 +188,7 @@ input::-webkit-inner-spin-button {
     vertical-align: middle;
     text-align: center;
     border: 1px solid var(--ocean-grid, #57727d);
-    background-color: var(--ocean-cell, #153441);
+    background-color: color-mix(in srgb, var(--ocean-cell, #153441) 38%, transparent);
     position: relative;
     transition: background .5s ease, box-shadow .25s ease;
     width: 1.75rem;
@@ -138,7 +232,7 @@ input::-webkit-inner-spin-button {
 }
 
 .cell.fixed {
-    background-color: var(--ocean-given, #31505b);
+    background-color: color-mix(in srgb, var(--ocean-given, #31505b) 66%, transparent);
 }
 
 .cell.fixed .value {
@@ -214,6 +308,7 @@ input::-webkit-inner-spin-button {
 a { color: #62d7e5; }
 
 .board.MuiPaper-root {
+    background: transparent;
     border-radius: 3px;
     overflow: hidden;
 }
@@ -248,7 +343,7 @@ a { color: #62d7e5; }
 @media (max-width: 599px) {
     body { min-height: 100svh; }
     #app > .MuiContainer-root { padding: .4rem .65rem; }
-    .game.MuiGrid-root { padding-top: 0 !important; gap: .4rem; }
+    .game.MuiGrid-root { gap: .4rem; }
     .board-column.MuiGrid-root { width: 100%; }
     .board-card.MuiPaper-root { padding: .4rem; }
     .board-card > .MuiBox-root { padding: .2rem .35rem; }
@@ -271,8 +366,6 @@ a { color: #62d7e5; }
     .generation-info.MuiButton-root { text-align: left; justify-content: flex-start; font-size: .6rem; }
     .game-controls > .MuiGrid-root:has(.about-card) { grid-column: 1 / -1; }
     .about-card.MuiPaper-root { padding: 0; background: transparent; box-shadow: none; }
-    #app > .MuiContainer-root > .MuiBox-root { margin-top: .25rem; }
-    #app > .MuiContainer-root > .MuiBox-root .MuiTypography-root { font-size: .65rem; }
 }
 @media (max-width: 599px) {
     .board-card .small-text { font-size: .65rem; }
@@ -283,10 +376,6 @@ a { color: #62d7e5; }
     .play-actions .MuiButton-endIcon { display: none; }
     .generation-card.MuiPaper-root { display: grid; }
     .generation-info.MuiButton-root { white-space: normal; }
-}
-@media (max-width: 599px) {
-    #app > .MuiContainer-root { padding-bottom: .25rem; }
-    #app > .MuiContainer-root > .MuiBox-root { display: none; } /* Source link remains in About. */
 }
 @media (max-width: 599px) and (max-height: 700px) {
     .timer-card .clock { min-height: 1.2rem; }
@@ -353,10 +442,45 @@ a { color: #62d7e5; }
 .cell.hint-added .value,
 .cell.hint-added input { color: #fff; -webkit-text-fill-color: #fff; font-weight: 700; }
 
-.board-frame { display: grid; grid-template-columns: .8rem minmax(0, 1fr); grid-template-rows: .8rem auto; width: max-content; max-width: 100%; }
+.board-frame {
+    --board-depth: clamp(5px, 1.5vw, .75rem);
+    display: grid;
+    grid-template-columns: .8rem minmax(0, 1fr) var(--board-depth);
+    grid-template-rows: .8rem auto;
+    width: max-content;
+    max-width: 100%;
+}
 .board-frame .board { grid-column: 2; grid-row: 2; }
+.board-frame::before,
+.board-frame::after {
+    content: '';
+    grid-row: 2;
+    border: 1px solid color-mix(in srgb, var(--ocean-rim, #84c6c0) 58%, transparent);
+    pointer-events: none;
+}
+.board-frame::before {
+    grid-column: 2;
+    align-self: start;
+    height: var(--board-depth);
+    transform: translateY(-100%) skewX(-45deg);
+    transform-origin: bottom left;
+    background:
+        repeating-linear-gradient(90deg, transparent 0 calc(33.33% - 1px), color-mix(in srgb, var(--ocean-rim) 44%, transparent) calc(33.33% - 1px) 33.33%),
+        linear-gradient(0deg, color-mix(in srgb, var(--ocean-accent) 24%, transparent), transparent);
+}
+.board-frame::after {
+    grid-column: 3;
+    transform: skewY(-45deg);
+    transform-origin: top left;
+    background:
+        repeating-linear-gradient(0deg, transparent 0 calc(33.33% - 1px), color-mix(in srgb, var(--ocean-rim) 35%, transparent) calc(33.33% - 1px) 33.33%),
+        linear-gradient(90deg, color-mix(in srgb, var(--ocean-secondary) 18%, transparent), transparent);
+}
+@media (forced-colors: active) {
+    .board-frame::before, .board-frame::after { visibility: hidden; }
+}
 .coordinate-columns, .coordinate-rows { color: #a3b0b5; font: .55rem "IBM Plex Mono", monospace; visibility: hidden; pointer-events: none; }
-.coordinate-columns { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(9, 1fr); text-align: center; align-items: center; }
+.coordinate-columns { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: repeat(9, 1fr); text-align: center; align-items: center; z-index: 1; }
 .coordinate-rows { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: repeat(9, 1fr); align-items: center; }
 .coordinates-visible .coordinate-columns, .coordinates-visible .coordinate-rows { visibility: visible; }
 .coordinate-toggle.MuiIconButton-root { width: 1.5rem; height: 1.5rem; color: #a3b0b5; font-size: .9rem; }
@@ -392,8 +516,6 @@ a { color: #62d7e5; }
 .app-identity:focus-visible { outline: 2px solid #ffdf86; outline-offset: 3px; border-radius: .25rem; }
 /* Quiet surface polish without changing geometry or the solving color language. */
 .board-card.MuiPaper-root {
-    background: linear-gradient(145deg, #163641f5, #102934f5);
-    box-shadow: 0 12px 32px #03151d55, inset 0 1px 0 #8dc6cd30;
     border-radius: .85rem;
 }
 .game-controls .MuiPaper-root:not(.about-card) {
@@ -411,14 +533,23 @@ a { color: #62d7e5; }
 .logic-step { border-radius: .65rem; box-shadow: inset 0 1px 0 #9af0e81a; }
 .notes-toolbar .MuiButton-root { border-radius: .4rem; }
 
-.game-footer { display: flex; justify-content: center; padding: 2rem 0 max(1rem, env(safe-area-inset-bottom)); }
-.game-footer .about-card.MuiPaper-root { flex-direction: row; gap: .75rem; width: auto; background: transparent; box-shadow: none; border: 0; }
-.game-footer .about-card .MuiButton-root { width: auto; padding-inline: 1rem; }
-@media (max-width: 599px) {
-    /* svh is stable as Safari's address bar moves; only the scroll-down footer
-       uses the viewport minimum, never the board or individual controls. */
-    .gameplay-area { min-height: 100svh; }
+.game-footer { display: flex; justify-content: center; padding: .5rem 0 .4rem; }
+.game-footer .about-card.MuiPaper-root {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 9rem;
+    align-items: center;
+    gap: .35rem .65rem;
+    width: min(100%, 36rem);
+    background: transparent;
+    box-shadow: none;
+    border: 0;
 }
+.game-footer .about-card > * { min-width: 0; }
+.game-footer .about-card .MuiButton-root { width: auto; padding-inline: 1rem; }
+.footer-identity { display: flex; align-items: center; gap: .5rem; }
+.game-footer .app-identity { padding: 0; gap: .1rem; }
+.game-footer .app-identity strong { font-size: 1.1rem; padding-bottom: .15rem; }
+.source-link { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ocean-accent); }
 
 /* The assistant changes content inside a stable summary or reading panel. */
 .explainer-slot { min-width: 0; margin: .35rem 0; }
@@ -451,9 +582,6 @@ a { color: #62d7e5; }
 .notes-toolbar { min-width: 0; margin: 0; }
 .notes-toolbar:disabled { opacity: .55; }
 
-/* Stable footer geometry in every audio mode. About and sound share a row. */
-.game-footer .about-card.MuiPaper-root { display: grid; grid-template-columns: minmax(0, 1fr) auto 9rem; align-items: center; gap: .5rem; width: min(100%, 32rem); }
-.game-footer .about-card > * { min-width: 0; }
 .game-footer .audio-control.MuiButton-root { width: 9rem; min-width: 9rem; margin: 0; font-size: .7rem; text-transform: none; white-space: nowrap; }
 
 .play-actions.MuiPaper-root { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
@@ -468,15 +596,15 @@ a { color: #62d7e5; }
 .cell.logic-pivot { outline: 4px double #b0ffe9; outline-offset: -5px; }
 
 @media (max-width: 599px) {
-    .board-frame { width: min(100%, max(15rem, calc(100svh - 310px))); margin-inline: auto; }
-    .gameplay-area { min-height: calc(100svh - .8rem); }
+    .board-frame { width: min(100%, calc(max(15rem, 100svh - 310px) + var(--board-depth))); margin-inline: auto; }
     .logic-step.explainer-expanded { height: auto; }
     .logic-step.explainer-expanded .explainer-text { max-height: 10rem; }
     .explainer-heading strong { display: none; }
     .explainer-expanded .explainer-heading strong { display: block; white-space: nowrap; }
     .explainer-actions .MuiButton-root { min-height: 2.75rem; }
     .game-footer .about-card.MuiPaper-root { grid-template-columns: minmax(0, 1fr) 9rem; }
-    .game-footer .app-identity { grid-column: 1 / -1; justify-self: center; }
+    .footer-identity { grid-column: 1 / -1; justify-self: center; }
+    .source-link { display: none; } /* Source link remains in About. */
     .game-controls > .MuiGrid-root:has(.play-actions) { grid-column: 1 / -1; }
     .play-actions.MuiPaper-root { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
     .play-actions .MuiButton-root { min-height: 2.4rem; padding: .4rem .45rem; font-size: .7rem; }
@@ -486,6 +614,7 @@ a { color: #62d7e5; }
     .notes-actions { flex-wrap: wrap; }
 }
 @media (min-width:600px) and (max-width:759px) {
+    .game.MuiGrid-root { gap: .65rem; }
     .game-controls.MuiGrid-root { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; width: 100%; }
     .game-controls > .MuiGrid-root { width: 100%; }
     .game-controls > .MuiGrid-root:has(.generation-card) { grid-column: 1/-1; }
@@ -501,7 +630,7 @@ a { color: #62d7e5; }
     .game-controls.MuiGrid-root { grid-column: 2; grid-row: 2; display: grid; gap: .65rem; }
     .board-column.MuiGrid-root, .game-controls.MuiGrid-root, .game-controls > .MuiGrid-root { width: 100%; min-width: 0; }
     .board-card.MuiPaper-root { padding: .5rem; }
-    .board-frame { width: min(100%, max(16rem, calc(100svh - 300px))); margin-inline: auto; }
+    .board-frame { width: min(100%, max(16rem, calc(100svh - 300px + var(--board-depth)))); margin-inline: auto; }
     .board { display: grid; width: 100%; min-width: 0; aspect-ratio: 1; grid-template-rows: repeat(3, minmax(0,1fr)); }
     .board .block { display: grid; grid-template-rows: repeat(3,minmax(0,1fr)); min-width: 0; min-height: 0; }
     .block .row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); min-height: 0; }
@@ -513,12 +642,18 @@ a { color: #62d7e5; }
     .game-controls .MuiPaper-root { padding: .4rem; }
     .game-controls .play-actions .MuiButton-root { min-height: 2.2rem; padding-block: .35rem; }
     .generation-card > .MuiButton-root { margin-bottom: 0; min-height: 2.2rem; }
-    .game-footer { padding: .5rem 0 .25rem; }
-    .game-footer .about-card.MuiPaper-root { padding: .4rem .6rem; margin-top: 0; }
-    .game-footer .app-identity { padding: 0; gap: .1rem; }
-    .game-footer .app-identity strong { font-size: 1.1rem; padding-bottom: .15rem; }
-    #app > .MuiContainer-root { padding-bottom: .5rem; }
-    #app > .MuiContainer-root > .MuiBox-root { margin-top: .5rem; }
+}
+@media (min-width: 840px) {
+    .game-footer .about-card.MuiPaper-root {
+        width: 100%;
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) 9rem minmax(0, auto);
+        gap: .65rem clamp(.8rem, 2.5vw, 2rem);
+    }
+}
+@media (min-width: 760px) and (max-width: 839px) {
+    .board-frame { width: min(100%, max(16rem, calc(100svh - 322px + var(--board-depth)))); }
+    .board-card > .MuiBox-root { padding-block: .35rem; }
+    .board-card .MuiLinearProgress-root { margin-top: .25rem !important; }
 }
 
 /* A brief source-then-elimination cue sits on top of the persistent proof. */
@@ -591,8 +726,12 @@ a { color: #62d7e5; }
     .board-celebrating.MuiPaper-root { box-shadow: 0 0 0 3px #a7f5d833; }
 }
 
+.next-hint-control, .next-hint-button { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .next-hint-control { position: relative; display: inline-flex; flex-shrink: 0; }
-.next-hint-button { font: inherit; font-size: .8rem; color: var(--mint, #8de0c7); background: none; border: 0; padding: 6px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.next-hint-button { font: inherit; font-size: .8rem; color: var(--mint, #8de0c7); background: none; border: 0; padding: 6px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+@media (pointer: coarse) {
+    .next-hint-button { min-height: 44px; }
+}
 .next-hint-button:disabled { opacity: .4; cursor: default; }
 .next-hint-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .next-hint-button.holding { background: linear-gradient(90deg, #8de0c7 0%, #fff 45%, #8de0c7 65%); background-size: 200% 100%; background-clip: text; -webkit-background-clip: text; color: transparent; animation: hint-shimmer 2s linear forwards; }
@@ -684,12 +823,15 @@ a { color: #62d7e5; }
 }
 .review-actions .MuiButton-root { width: auto; text-transform: none; }
 
-/* Glancing light on the pressure glass, with the grid recessed into its rim. */
+/* Use translucent fills so the water shows through the relief and grid. */
 .board-card.MuiPaper-root {
     background:
-        radial-gradient(ellipse at 18% -35%, color-mix(in srgb, var(--ocean-rim, #84c6c0) 36%, var(--ocean-panel, #102734)) 0%, transparent 54%),
+        radial-gradient(ellipse at 18% -35%, color-mix(in srgb, var(--ocean-rim, #84c6c0) 34%, transparent) 0%, transparent 54%),
         linear-gradient(118deg, transparent 8%, #8ddad509 12%, transparent 18% 25%, #8ddad508 29%, transparent 36%),
-        linear-gradient(150deg, var(--ocean-shallows, #1e414a), var(--ocean-panel, #102934) 65%, var(--ocean-cell, #193740));
+        linear-gradient(150deg,
+            color-mix(in srgb, var(--ocean-shallows, #1e414a) 63%, transparent),
+            color-mix(in srgb, var(--ocean-panel, #102934) 52%, transparent) 65%,
+            color-mix(in srgb, var(--ocean-cell, #193740) 56%, transparent));
     box-shadow: inset 0 1px 0 #a1dbd775, inset 1px 0 0 #76b9bd40,
         inset 0 -3px 3px #061d28, 0 5px 0 #091e29, 0 12px 32px #03151d66;
 }
@@ -758,7 +900,6 @@ a { color: #62d7e5; }
 :root[data-ocean="cobalt"] { --water-light: radial-gradient(ellipse at 50% 0%, #456ec677, transparent 58%), linear-gradient(175deg, #142d5ba1, #09142bdc); }
 :root[data-ocean="nautilus"] { --water-light: radial-gradient(ellipse at 6% 85%, #bf93605c, transparent 54%), linear-gradient(124deg, #392b27b5, #1d1716dc); }
 :root[data-ocean="squid"] { --water-light: radial-gradient(ellipse at 90% 60%, #6539666b, transparent 34%), linear-gradient(146deg, #281b38bb, #130e1cdd); }
-body { background-attachment: fixed; }
 .phone-game-shell, .game-scroll-area { display: contents; }
 .game-section-links { display: none; }
 
@@ -784,7 +925,10 @@ body { background-attachment: fixed; }
     }
     .gameplay-area { display: flow-root; min-height: 0; }
     .gameplay-area > .explainer-slot { margin-block-start: 0; }
-    .gameplay-area > .explainer-slot, .game-controls { scroll-snap-align: start; }
+    .gameplay-area > .explainer-slot { scroll-snap-align: start; }
+    /* A short controls section can align with the viewport bottom without
+       pulling a scroll gesture all the way past it into the footer. */
+    .game-controls, .game-footer { scroll-snap-align: end; }
     .game-section-links {
         display: flex;
         justify-content: space-around;
@@ -812,21 +956,55 @@ body { background-attachment: fixed; }
     .game-scroll-area { scroll-snap-type: none; }
 }
 
-/* A single utility row beneath the audio controls, with room to wrap at large text sizes. */
 .footer-tools {
     grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: space-between; gap: .25rem .5rem; border-top: 1px solid var(--panel-edge);
+    justify-content: space-between; gap: .25rem .65rem; border-top: 1px solid var(--panel-edge);
 }
-.ocean-picker { display: grid; min-width: 0; position: relative; }
-.theme-label { display: flex; align-items: center; gap: .35rem; pointer-events: none;
-    font-size: .68rem; color: var(--ocean-accent); position: absolute; top: .15rem; left: .3rem; }
-.ocean-swatch { width: .65rem; height: .65rem; border-radius: 50%;
+@media (min-width: 840px) {
+    .footer-tools {
+        grid-column: auto;
+        column-gap: clamp(.8rem, 2.5vw, 2rem);
+        border-top: 0;
+    }
+}
+.ocean-picker { display: grid; gap: .3rem; min-width: 0; max-width: 100%; }
+.theme-label { display: flex; align-items: center; gap: .35rem; padding-inline: .15rem; font-size: .7rem; color: var(--ocean-accent); }
+.ocean-swatch { flex: 0 0 .65rem; height: .65rem; border-radius: 50%;
     background: linear-gradient(140deg, var(--ocean-accent) 48%, var(--ocean-given) 49%); }
-.ocean-picker select { min-height: 44px; max-width: 100%; padding: 1rem .15rem .1rem;
-    color: #e4f0f3; background: transparent; border: 0; font: inherit; font-size: .79rem; cursor: pointer; }
+.ocean-picker-field { position: relative; min-width: 0; color: var(--ocean-accent); }
+.ocean-picker-field::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: .75rem;
+    top: 50%;
+    width: .4rem;
+    height: .4rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+}
+.ocean-picker select {
+    appearance: none;
+    display: block;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0 1.85rem 0 .65rem;
+    color: #e4f0f3;
+    background: var(--ocean-panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: .45rem;
+    font: inherit;
+    font-size: .79rem;
+    cursor: pointer;
+}
 .ocean-picker option { background: var(--ocean-panel); color: #e4f0f3; }
-.game-files { display: flex; flex-wrap: wrap; align-items: center; flex: 1; justify-content: flex-end; }
+@media (forced-colors: active) {
+    .ocean-picker-field::after { display: none; }
+    .ocean-picker select { appearance: auto; padding-inline-end: .65rem; }
+}
+.game-files { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
 .game-footer .game-files .MuiButton-root { padding: .25rem .38rem; min-height: 44px;
     min-width: 0; font-size: .78rem; text-transform: none; letter-spacing: 0; }
 .game-files .MuiButton-startIcon { margin: 0 .2rem 0 0; }
-.game-files small { flex-basis: 100%; font-size: .75rem; }
+.game-files small { flex-basis: 100%; max-width: 24ch; font-size: .75rem; }

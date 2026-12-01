@@ -123,7 +123,10 @@ singles run out and the requested techniques become necessary earlier in the sol
 When either goal is missed, the generator samples sparse unique puzzles and uses
 alternative solutions to guide exchanges. It can also restore clues to a smaller
 puzzle while checking that the requested techniques are still needed.
-Hard and Extra Hard clue goals span 21–28. The displayed
+Hard and Extra Hard offer clue goals from 17 to 28. For 17–20 clues, the
+generator starts from selected 17-clue puzzles in Gordon Royle and the
+University of Western Australia's collection. An exact 17-clue request uses a
+seed whose uniqueness and requested logical grade are checked. The displayed
 rating is the lowest level that solves the puzzle using **this app's techniques**,
 not a universal measure of human difficulty. If the search returns an easier puzzle,
 the game tells you; you can generate again. It reports the actual count when it misses the clue goal. Fewer clues do not necessarily mean a harder puzzle.
@@ -175,6 +178,8 @@ percentage for its own sake.
 
 [Sudoku: the shape of uniqueness](docs/ai/sudoku-proof-and-generator-lab/index.html)
 is a standalone interactive essay on unavoidable sets and generator search.
+Its [generator chapter](docs/ai/sudoku-proof-and-generator-lab/index.html#ksuduo)
+covers the current sparse search and 17-clue setting.
 The build copies `docs/ai/` into `dist/docs/ai/`, including the
 [overview](docs/ai/index.html), so it is available under `/ksuduo/docs/ai/` in
 both deployments. See [docs/ai](docs/ai/README.md) for opening and verifying it;
@@ -246,7 +251,7 @@ only when you enable it and defaults to Off on each visit. Use the chevron besid
 the sound button to choose a soundscape. The selection is remembered and also
 sets the sound of entries, hints and completions in FX-only mode.
 
-- **Lagoon** sets three quiet pulses under its original slow D-minor swell. Its move sounds dip in pitch and curl back up like a sonar chirp.
+- **Lagoon** sets three quiet pulses and a soft, delayed arpeggio under its slow D-minor swell. Its move sounds dip in pitch and curl back up like a sonar chirp.
 - **Ice Shelf** layers high, widely spaced fifths with delicate, lingering drops.
 - **Trench** pairs low drones and dark filter swells with short descending dives.
 - **Kelp Forest** lets voices drift in one at a time, with upward-bending touch sounds.
@@ -262,11 +267,14 @@ The other scores share the echo and reverb chamber and have their own move sound
 - **Hadal Lanterns** spaces three pings across a seventeen-second FM swell and lets each echo fade between hits.
 - **Bathyal Choir** sweeps two vowel resonances through a low sustained chord. A higher voice answers in the gaps.
 - **Cable Traffic** pairs a clipped two-note call with syncopated taps and a dotted echo. Move sounds use metallic FM with a short downward bend.
+- **Halocline** lets a soft triangle arpeggio open and close into dotted stereo repeats.
+- **Prism Wake** pairs a clipped saw arpeggio and brighter echoes with syncopated zaps and clonk accents.
+- **Countercurrent** crosses a dark square-wave pattern with longer, staggered echoes and a heavier offbeat.
 
-Effects have a gently brighter, softened top end and a quiet filtered tape delay
-with slow, randomized drift. Frequent interactions stay softer than occasional accents,
-but have a clear midrange body and a short bass underlay. FX have a separate, long,
-dark stereo hall; their level does not modulate the music. Occasional wrong entries
+The rhythmic scores use pitched zaps and two-part clonk accents. Game sounds
+alternate chirps with short strikes. Hints have a two-part cue, and new puzzles
+arrive with two hollow strikes and a softer late chirp. The sounds share a filtered
+tape delay with slow drift and a separate dark stereo hall. Occasional wrong entries
 can add one of three quiet open intervals matching the current chord, spaced at
 least twelve seconds apart and only when music and FX are both enabled. Music only disables all interaction
 and activation effects. Audio pauses when the tab is hidden. The control observes

@@ -61,7 +61,7 @@ export default ({saveBeforeUpdate, busy}: {saveBeforeUpdate: () => boolean; busy
                 </p>
                 <h3>How does the generator work? Why is it so slow?</h3>
                 <p>
-                    For 18–20 clues on Hard and Extra Hard, Ksuduo uses starting puzzles selected from
+                    For 17–20 clues on Hard and Extra Hard, Ksuduo uses starting puzzles selected from
                     Gordon Royle’s <a href="https://github.com/grkuntzmd/sudoku/blob/master/test_puzzles/sudoku17.sdk">collection of 17-clue Sudokus</a>.
                     It rearranges the grid, exchanges or adds clues, and grades each result with the techniques used for hints.
                 </p>

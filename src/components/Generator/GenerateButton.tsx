@@ -14,6 +14,7 @@ export const GenerateButton = ({isWorking, onClick, text}: GenerateButtonProps) 
         variant="contained"
         color={isWorking ? 'secondary' : 'primary'}
         onClick={onClick}
+        data-aquatic-cue
         aria-busy={isWorking}
         sx={{width: '100%', mb: 2, transition: 'background .5s linear'}}
         // A fixed icon slot keeps the label centered and avoids a layout shift.

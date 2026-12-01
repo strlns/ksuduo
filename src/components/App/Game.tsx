@@ -22,6 +22,7 @@ import generateRandomSudoku, {
 import {
   CheckCircleRounded,
   EmojiObjectsRounded,
+  GitHub,
   HighlightOffRounded,
   HighlightRounded,
   InfoOutlined,
@@ -174,16 +175,16 @@ export const Game = (props: GameProps) => {
   const [boardCelebrating, setBoardCelebrating] = useState(false);
   const [winnerModalOpen, setWinnerModalOpen] = React.useState(false);
   const mobileHints = useMediaQuery('(pointer: coarse)');
+  const gameScrollArea = useRef<HTMLDivElement>(null);
   // UI session preferences deliberately stay outside GameState and persistence.
-  const [skipHintConfirmation, setSkipHintConfirmation] = useState(false);
   const [hintConfirmationOpen, setHintConfirmationOpen] = useState(false);
-  const [dontAskAgain, setDontAskAgain] = useState(true);
+  const [enableStepByStep, setEnableStepByStep] = useState(true);
   const [stepByStep, setStepByStep] = useState(false);
   const [stepByStepOffer, setStepByStepOffer] = useState(false);
+  const offeredStepByStep = useRef(false);
   const consecutiveHolds = useRef(0);
-  const resetHintMode = () => {
+  const closeHintDialogs = () => {
     consecutiveHolds.current = 0;
-    setStepByStep(false);
     setStepByStepOffer(false);
     setHintConfirmationOpen(false);
   };
@@ -223,12 +224,12 @@ export const Game = (props: GameProps) => {
 
   const [boardFocusRequest, setBoardFocusRequest] = useState(0);
   const puzzleArrived = (focusBoard: boolean) => {
-    playAquaticCue();
+    playAquaticCue('arrival');
     setArrivalVersion(version => version + 1);
     if (focusBoard) setBoardFocusRequest(version => version + 1);
   };
   const generateBoard = (focusBoard: boolean) => {
-    resetHintMode();
+    closeHintDialogs();
     setHintActivationKey(0);
     if (IS_DEVELOPMENT) {
       console.log(
@@ -319,7 +320,7 @@ export const Game = (props: GameProps) => {
   };
 
   const resetSudoku = () => {
-    resetHintMode();
+    closeHintDialogs();
     setHintActivationKey(0);
     hintHistory.current.clear();
     setReviewIndex(undefined);
@@ -610,7 +611,7 @@ export const Game = (props: GameProps) => {
    */
   const giveHint = (): void => {
     if (!(state.isWorking || state.sudoku.isSolved())) {
-      playAquaticCue();
+      playAquaticCue('hint');
       setHintActivationKey(key => key + 1);
       setReviewIndex(undefined);
       const sudoku = cloneDeep(state.sudoku);
@@ -689,13 +690,19 @@ export const Game = (props: GameProps) => {
   const hintDisabled = state.isWorking || state.isPaused || state.sudoku.isSolved() || reviewIndex !== undefined;
   function requestHint() {
     if (hintDisabled) return;
-    if (skipHintConfirmation) giveHint();
-    else {setDontAskAgain(true); setHintConfirmationOpen(true);}
+    if (stepByStep) giveHint();
+    else {
+      setEnableStepByStep(true);
+      setHintConfirmationOpen(true);
+    }
   }
   function heldHint() {
     if (hintDisabled) return;
     giveHint();
-    if (++consecutiveHolds.current === 2) setStepByStepOffer(true);
+    if (!offeredStepByStep.current && ++consecutiveHolds.current === 2) {
+      offeredStepByStep.current = true;
+      setStepByStepOffer(true);
+    }
   }
 
   const percentFilled = () =>
@@ -703,7 +710,7 @@ export const Game = (props: GameProps) => {
   const difficultyLabel = () => state.achievedRating === undefined ? 'Unrated' : logicLevelNames[state.achievedRating];
 
   const loadGame = ({game, notes}: ImportedGame) => {
-    resetHintMode();
+    closeHintDialogs();
     hintHistory.current.clear();
     logicRef.current = undefined;
     setReviewIndex(undefined);
@@ -764,8 +771,20 @@ export const Game = (props: GameProps) => {
   const smallTextClass = "small-text";
 
   const sideBySide = useMediaQuery("(min-width:760px)");
+  const navigateToGameSection = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const pane = gameScrollArea.current;
+    const hash = event.currentTarget.hash;
+    const target = document.getElementById(hash.slice(1));
+    if (!pane || !target) return;
+    event.preventDefault();
+    target.focus({preventScroll: true});
+    if (hash === '#play-board') pane.scrollTo({top: 0});
+    else target.scrollIntoView({block: 'end'});
+    if (window.location.hash !== hash) window.history.pushState(window.history.state, '', hash);
+  };
   const hintAssistant = (
-    <div className={`explainer-slot${explainerHidden ? ' explainer-hidden' : ''}`}>
+    <div id="play-board" tabIndex={-1} className={`explainer-slot${explainerHidden ? ' explainer-hidden' : ''}`}>
       {explainerHidden ? <Button className="show-assistant" size="small" aria-label="Show hint assistant" ref={assistantToggle} onClick={toggleAssistant}>Hints</Button> :
       <section className={`logic-step${explainerExpanded ? ' explainer-expanded' : ''}${shownStep ? '' : ' logic-step-empty'}`} aria-label="Solving explanation" aria-live="polite">
         <header className="explainer-header">
@@ -774,7 +793,7 @@ export const Game = (props: GameProps) => {
             <span className="explainer-summary">{shownStep?.explanation ?? idleHintText}</span>
           </div>
           <div className="explainer-actions">
-            <NextHintButton guarded={mobileHints && !stepByStep} disabled={hintDisabled} onHint={mobileHints && stepByStep ? giveHint : requestHint} onHold={heldHint}/>
+            <NextHintButton guarded={mobileHints && !stepByStep} disabled={hintDisabled} onHint={requestHint} onHold={heldHint}/>
             <Button size="small" aria-label="Hide hint assistant" ref={assistantToggle} onClick={toggleAssistant}>Hide</Button>
             <Button className="explainer-toggle" size="small" aria-expanded={explainerExpanded} aria-controls="step-explanation" onClick={() => setExplainerExpanded(expanded => !expanded)}>{explainerExpanded ? 'Collapse' : 'Explain'}</Button>
             <span className="explainer-menu"><Tooltip title="Annotation options"><IconButton size="small" aria-label="Hint and annotation options" onClick={event => setHintMenuAnchor(event.currentTarget)}><MoreHorizRounded/></IconButton></Tooltip></span>
@@ -807,13 +826,12 @@ export const Game = (props: GameProps) => {
     <Container style={{ padding: 0 }}>
       <MessageQueue messages={state.gameMessages}/>
       <div className="phone-game-shell">
-      <div className="game-scroll-area">
-      <div className="gameplay-area" id="play-board" tabIndex={-1}>
+      <div className="game-scroll-area" ref={gameScrollArea}>
+      <div className="gameplay-area">
       {!sideBySide && hintAssistant}
       <Grid
         container
         spacing={3}
-        style={{ padding: "2rem 0 0", position: "relative", zIndex: 3 }}
         className={`game${state.isWorking ? " working" : ""}`} sx={{justifyContent: "center"}}
       >
         <Grid className="board-column" size={{xs: 12, md: 8, lg: 6}} container sx={{justifyContent: "center"}}>
@@ -1013,10 +1031,15 @@ export const Game = (props: GameProps) => {
       </div>
       <footer className="game-footer">
 
-            <PaperBox className="about-card" sx={{...paperBoxDefaultLayoutSx, mt: [1, 2]}}>
-              <a className="app-identity" href="https://strlns.github.io/ksuduo/" title="Ksuduo home">
-                <strong>Ksuduo</strong>{" "}<span>strlns.github.io/ksuduo/</span>
-              </a>
+            <PaperBox className="about-card">
+              <div className="footer-identity">
+                <a className="app-identity" href="https://strlns.github.io/ksuduo/" title="Ksuduo home">
+                  <strong>Ksuduo</strong>{" "}<span>strlns.github.io/ksuduo/</span>
+                </a>
+                <a className="source-link" href="https://github.com/strlns/ksuduo" aria-label="View on GitHub" title="View on GitHub">
+                  <GitHub fontSize="small"/>
+                </a>
+              </div>
               <About saveBeforeUpdate={persistState} busy={state.isWorking || state.sudoku.isEmpty()}/>
               <AudioControl />
               <div className="footer-tools">
@@ -1030,20 +1053,39 @@ export const Game = (props: GameProps) => {
       </footer>
       </div>
       <nav className="game-section-links" aria-label="Game sections">
-        <a href="#play-board"><span aria-hidden="true">↑</span> Board</a>
-        <a href="#play-controls">Controls &amp; settings <span aria-hidden="true">↓</span></a>
+        <a href="#play-board" onClick={navigateToGameSection}><span aria-hidden="true">↑</span> Board</a>
+        <a href="#play-controls" onClick={navigateToGameSection}>Controls &amp; settings <span aria-hidden="true">↓</span></a>
       </nav>
       </div>
       <Dialog open={hintConfirmationOpen} onClose={() => setHintConfirmationOpen(false)} aria-labelledby="hint-confirm-title" maxWidth="xs" fullWidth>
         <DialogTitle id="hint-confirm-title">Add a hint?</DialogTitle>
-        <DialogContent>This reveals and applies the next solving step.
-          <FormControlLabel control={<Checkbox checked={dontAskAgain} onChange={event => setDontAskAgain(event.target.checked)}/>} label="Don't ask again this session"/>
+        <DialogContent>
+          <Typography>This reveals and applies the next solving step.</Typography>
+          <FormControlLabel
+            control={<Checkbox checked={enableStepByStep} onChange={event => setEnableStepByStep(event.target.checked)}/>}
+            label="Enable step-by-step mode for this session"
+          />
+          <Typography variant="body2" color="text.secondary">
+            Both hint buttons then work with a single tap. Reload the page to turn step-by-step mode off.
+          </Typography>
         </DialogContent>
-        <DialogActions><Button onClick={() => setHintConfirmationOpen(false)}>Cancel</Button><Button disabled={hintDisabled} onClick={() => {setSkipHintConfirmation(dontAskAgain); setHintConfirmationOpen(false); giveHint();}}>Add Hint</Button></DialogActions>
+        <DialogActions>
+          <Button onClick={() => setHintConfirmationOpen(false)}>Cancel</Button>
+          <Button disabled={hintDisabled} onClick={() => {
+            setStepByStep(enableStepByStep);
+            setHintConfirmationOpen(false);
+            giveHint();
+          }}>Add Hint</Button>
+        </DialogActions>
       </Dialog>
       <Dialog open={stepByStepOffer} onClose={() => setStepByStepOffer(false)} aria-labelledby="step-mode-title" maxWidth="xs" fullWidth>
         <DialogTitle id="step-mode-title">Enable step-by-step mode?</DialogTitle>
-        <DialogContent>Follow the hints for this game with a single tap on Next Hint, without holding.</DialogContent>
+        <DialogContent>
+          <Typography>Use Next Hint or Add Hint with a single tap. Reload the page to turn step-by-step mode off.</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{mt: 1}}>
+            You can also enable this later in the Add Hint confirmation.
+          </Typography>
+        </DialogContent>
         <DialogActions><Button onClick={() => setStepByStepOffer(false)}>Keep holding</Button><Button onClick={() => {setStepByStep(true); setStepByStepOffer(false);}}>Enable</Button></DialogActions>
       </Dialog>
       <Dialog open={!!confirmation} onClose={() => setConfirmation(null)} aria-labelledby="confirm-action-title" maxWidth="xs" fullWidth>

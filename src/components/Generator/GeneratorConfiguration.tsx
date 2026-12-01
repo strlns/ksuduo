@@ -3,7 +3,8 @@ import {useEffect, useState} from "react"
 import {Box, FormControl, FormHelperText, InputLabel, NativeSelect, ThemeProvider} from "@mui/material";
 import Typography from "@mui/material/Typography";
 import {DIFFICULTY_LEVEL} from "../../algorithm/generator/generator";
-import {BOARD_SIZE, DEFAULT_CLUES, MINIMUM_CLUES} from "../../model/Board";
+import {MAXIMUM_SPARSE_CLUES} from "../../algorithm/generator/generateSparse";
+import {BOARD_SIZE, MINIMUM_CLUES} from "../../model/Board";
 import intRange from "../../utility/numberRange";
 import {ksuduoThemeSecond} from "../Theme/SecondKsuduoTheme";
 import {DiscreteRangeSlider} from "../Controls/DiscreteRangeSlider";
@@ -25,7 +26,8 @@ const MAXIMUM_CLUES_HARD = 28;
 
 export default (props: GeneratorConfigurationProps) => {
     const advanced = props.difficulty === DIFFICULTY_LEVEL.HARD || props.difficulty === DIFFICULTY_LEVEL.EXTRA_HARD;
-    const minClues = advanced ? MINIMUM_CLUES + 1 : MINIMUM_CLUES + 4;
+    const minClues = advanced ? MINIMUM_CLUES : MINIMUM_CLUES + 4;
+    const sparseTarget = advanced && props.numberOfClues >= MINIMUM_CLUES && props.numberOfClues <= MAXIMUM_SPARSE_CLUES;
     let MAX_CLUES = MAXIMUM_CLUES_MEDIUM;
     switch (props.difficulty) {
         case DIFFICULTY_LEVEL.EASY:
@@ -105,7 +107,8 @@ export default (props: GeneratorConfigurationProps) => {
             </NativeSelect>
             <FormHelperText style={{lineHeight: 1, marginBottom: ksuduoThemeNormal.spacing(2)}}>
                 {props.difficulty === DIFFICULTY_LEVEL.EASY_NEW ? 'Solvable with naked singles alone. Hints prefer row, column or block explanations (hidden singles) for the same forced digits.' : props.difficulty === DIFFICULTY_LEVEL.EASY ? 'Naked and hidden singles only.' : props.difficulty === DIFFICULTY_LEVEL.MEDIUM ? 'Singles and locked candidates (pointing / claiming).' : props.difficulty === DIFFICULTY_LEVEL.HARD ? 'Singles, locked candidates and naked pairs.' : 'All Hard techniques, plus X-Wing, XY-Wing and Swordfish.'}
-                {' These are technique limits; a puzzle may be easier. More clues may be kept to respect the limit.'}
+                {' These are technique limits; a puzzle may be easier.'}
+                {!sparseTarget && ' The actual clue count can differ from the target.'}
             </FormHelperText>
         </FormControl>
         {isRangeSliderVisible ?
@@ -123,12 +126,12 @@ export default (props: GeneratorConfigurationProps) => {
                                      onChange={(event, value) => props.setNumberOfClues(value as number)}
                 /></fieldset> : null}
         <ThemeProvider theme={ksuduoThemeSecond}>
-            <Box sx={{overflow: "hidden", transition: "max-height .75s ease-out", maxHeight: showMinClueInfo() ? "15rem" : "0"}}>
+            <Box sx={{overflow: "hidden", transition: "max-height .75s ease-out", maxHeight: sparseTarget || showMinClueInfo() ? "15rem" : "0"}}>
                 <Typography component='small' variant={'subtitle1'}
                             style={{lineHeight: '.75'}}>
-                    Generating sudokus with a few hints and/or high difficulty can take some time.
-                    <br/>
-                    After trying for a while, the generator might accept a sudoku with more hints than specified.
+                    {sparseTarget
+                        ? `For ${MINIMUM_CLUES}–${MAXIMUM_SPARSE_CLUES} clues, the generator uses verified ${MINIMUM_CLUES}-clue puzzles to reach the selected count quickly.`
+                        : 'Searching for a puzzle with few clues can take longer. The game reports the actual count and difficulty if the search misses the target.'}
                 </Typography>
             </Box>
         </ThemeProvider>

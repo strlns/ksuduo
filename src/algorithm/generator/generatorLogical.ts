@@ -3,8 +3,8 @@ import {solveCheckUnique} from '../solver/solverBacktracking';
 import {shuffle} from '../../utility/shuffle';
 import {generateFullSolution} from './generateFullSolution';
 import {searchClueGoals} from './searchClueGoals';
-import {generateSparse} from './generateSparse';
-import {BOARD_SIZE} from '../../model/Board';
+import {generateSparse, MAXIMUM_SPARSE_CLUES} from './generateSparse';
+import {BOARD_SIZE, MINIMUM_CLUES} from '../../model/Board';
 import {LogicLevel, solveLogically, rateLogical, solveLogical, logicalProfile} from '../solver/logical';
 
 /** Ordinary digging preserves the logical ceiling; exploratory digging preserves uniqueness. */
@@ -160,7 +160,7 @@ function digForEarlierTechniques(
 export function generateLogical(clues: number, level: LogicLevel, attempts = 3): Sudoku {
     // With at most two blanks, each blank has a row or column that forces it.
     if (clues >= BOARD_SIZE - 2) return generateAttempt(clues, 0);
-    if (clues >= 18 && clues <= 20 && (level === 3 || level === 4)) {
+    if (clues >= MINIMUM_CLUES && clues <= MAXIMUM_SPARSE_CLUES && (level === 3 || level === 4)) {
         const sparse = generateSparse(clues, level, attempts <= 1);
         if (sparse) return sparse;
     }

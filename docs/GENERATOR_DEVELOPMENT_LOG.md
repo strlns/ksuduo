@@ -278,7 +278,7 @@ extension, with replay and undo consistency required.
 
 ## Sparse targets on Hard and Extra Hard
 
-At 18–20 clues the generator starts from one of 16 sparse puzzles per grade,
+The first sparse generator supported targets of 18–20 clues. It starts from one of 16 sparse puzzles per grade,
 selected from Gordon Royle and The University of Western Australia's 17-clue
 collection (source and attribution in About). It randomizes orientation and
 digits, releases a clue, and tries a competing completion. Each repair must
@@ -292,3 +292,9 @@ and worker budgets) hit both goals 72 times with 72 distinct presented boards.
 Independent solution counting passed for each result. Distinct presentations
 do not measure the number of inequivalent Sudoku families. The regression suite
 also replays the hint steps to completion on 18- and 19-clue puzzles.
+
+Hard and Extra Hard now expose a 17-clue goal. Requests for exactly 17 clues
+use a seed from the corresponding grade, with a randomized presentation when it
+preserves the grade. Both public generation paths still run the final uniqueness
+and logical checks. Regression cases cover the exact goal, grade, and hint replay
+for both levels.

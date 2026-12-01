@@ -1,9 +1,12 @@
 import {Sudoku} from '../../model/Sudoku';
+import {MINIMUM_CLUES} from '../../model/Board';
 import {shuffle} from '../../utility/shuffle';
 import {logicalProfile} from '../solver/logical';
 import {findAlternativeSolution, solveCheckUnique} from '../solver/solverBacktracking';
 import {randomizePresentation} from './randomizePresentation';
 import {sparseStarts} from './sparseStarts';
+
+export const MAXIMUM_SPARSE_CLUES = 20;
 
 /** Explore neighbouring completions as well as neighbouring masks of sparse puzzles. */
 export function generateSparse(clues: number, level: 3 | 4, quick: boolean): Sudoku | undefined {
@@ -16,6 +19,11 @@ export function generateSparse(clues: number, level: 3 | 4, quick: boolean): Sud
         seed.initWithNumbers(givens, false);
         seed.setSolution(completion);
         const probe = randomizePresentation(seed);
+        if (clues === MINIMUM_CLUES) {
+            if (logicalProfile(probe, level).rating === level) return probe;
+            if (logicalProfile(seed, level).rating === level) return seed;
+            continue;
+        }
         const original = probe.getFlatValues();
         const solution = probe.getSolution();
         const positions = original.map((_, i) => i);
@@ -33,7 +41,7 @@ export function generateSparse(clues: number, level: 3 | 4, quick: boolean): Sud
                 if (!sibling) continue;
                 wanted = sibling;
                 let witness: number[] | undefined = solution;
-                for (let count = 16; count < clues && witness; count++) {
+                for (let count = MINIMUM_CLUES - 1; count < clues && witness; count++) {
                     const competitor = witness;
                     const [index] = shuffle(positions.filter(i => i !== released && competitor[i] !== wanted[i]));
                     if (index === undefined) break;

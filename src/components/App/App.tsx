@@ -3,8 +3,7 @@ import {Game} from './Game';
 import {ThemeProvider} from '@mui/material/styles';
 import {createOceanTheme} from '../Theme/NormalKsuduoTheme';
 import {oceanSchemes, type OceanSchemeId, readOceanScheme, schemeStorageKey} from '../Theme/oceanSchemes';
-import {GitHub} from '@mui/icons-material';
-import {Box, Container, GlobalStyles, Link, Typography} from '@mui/material';
+import {Container, GlobalStyles} from '@mui/material';
 
 export const App = () => {
     const [id, setId] = React.useState(readOceanScheme);
@@ -20,9 +19,11 @@ export const App = () => {
     };
     const picker = <label className="ocean-picker">
         <span className="theme-label"><i aria-hidden="true" className="ocean-swatch"/>Theme</span>
-        <select aria-label="Color scheme" value={id} onChange={event => changeScheme(event.target.value as OceanSchemeId)}>
-            {Object.entries(oceanSchemes).map(([key, option]) => <option key={key} value={key}>{option.name}</option>)}
-        </select>
+        <span className="ocean-picker-field">
+            <select aria-label="Color scheme" value={id} onChange={event => changeScheme(event.target.value as OceanSchemeId)}>
+                {Object.entries(oceanSchemes).map(([key, option]) => <option key={key} value={key}>{option.name}</option>)}
+            </select>
+        </span>
     </label>;
     return (
         <React.StrictMode>
@@ -33,15 +34,11 @@ export const App = () => {
                     '--ocean-rim': scheme.rim, '--ocean-accent': scheme.accent, '--ocean-secondary': scheme.secondary,
                     '--mint': scheme.accent, '--panel-edge': `color-mix(in srgb, ${scheme.rim} 24%, ${scheme.panel})`,
                 }}}/>
-                <Container sx={{position: 'relative', pb: 3}}>
+                <div className="water-background" aria-hidden="true">
+                    <div className="water-light"/>
+                </div>
+                <Container className="app-shell">
                     <Game appearanceControl={picker}/>
-                    <Box sx={{display: 'flex', justifyContent: 'center', mt: 3}}>
-                        <Link sx={{display: 'inline-flex', alignItems: 'center', gap: 1, color: 'text.secondary', textDecoration: 'none'}}
-                            href="https://github.com/strlns/ksuduo" title="Source code" className="link-inherit">
-                            <GitHub fontSize="small"/>
-                            <Typography variant="subtitle1">View on GitHub</Typography>
-                        </Link>
-                    </Box>
                 </Container>
             </ThemeProvider>
         </React.StrictMode>

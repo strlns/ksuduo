@@ -2,7 +2,8 @@
 
 - [Sudoku: the shape of uniqueness](sudoku-proof-and-generator-lab/index.html):
   an interactive essay on symmetries, trades, unavoidable sets, the 17-clue proof,
-  and possible generator improvements.
+  and the current generator. The [generator chapter](sudoku-proof-and-generator-lab/index.html#ksuduo)
+  documents the 17-clue setting, sparse seed search and checks on generated puzzles.
 
 Open the [overview](index.html) or `sudoku-proof-and-generator-lab/index.html` directly in a browser, or serve
 this directory with any static HTTP server. No build, package installation or
@@ -12,9 +13,9 @@ the own-server deployment serve the essay at
 `docs/ai/sudoku-proof-and-generator-lab/` below the app URL. The source remains
 standalone and can also be served independently.
 
-The archived essay reviews repository revision
-`f9682f9315f5af4bd56af9b939b59d13d1b13f4a`; its observations and proposed
-improvements describe that snapshot. Repository links resolve to files in the
+The original essay reviewed repository revision
+`f9682f9315f5af4bd56af9b939b59d13d1b13f4a`. The generator chapter also covers
+subsequent implementation changes. Repository links resolve to files in the
 local checkout. The primary-paper links remain external reading references.
 Personal names and account-identifying URLs have been removed from this copy;
 Site configuration and hosting metadata are not included.

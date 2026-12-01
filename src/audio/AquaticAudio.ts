@@ -1,11 +1,14 @@
-import {soundscapes, type StyleId} from './soundscapes';
+import {soundscapes, type Arpeggio, type StyleId} from './soundscapes';
 
 export const ENTRY_CUE = 'ksuduo-entry-cue';
 export const playEntryCue = (wrong: boolean) => document.dispatchEvent(new CustomEvent(ENTRY_CUE, {detail: {wrong}}));
 export const COMPLETION_SWEEP = 'ksuduo-completion-sweep';
 export const playCompletionSweep = () => document.dispatchEvent(new Event(COMPLETION_SWEEP));
 export const AQUATIC_CUE = 'ksuduo-aquatic-cue';
-export const playAquaticCue = () => document.dispatchEvent(new Event(AQUATIC_CUE));
+export type AquaticCue = 'hint' | 'arrival';
+export const playAquaticCue = (cue: AquaticCue) => document.dispatchEvent(new CustomEvent(AQUATIC_CUE, {detail: cue}));
+
+const midiFrequency = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 function createPlaybackContext() {
     const session = (navigator as Navigator & {audioSession?: {type: string}}).audioSession;
@@ -32,6 +35,8 @@ export class AquaticAudio {
     private lastFx = -Infinity;
     private chord = 0;
     private motif = 0;
+    private touchVariation = 0;
+    private entryVariation = 0;
     private lastMotif = -Infinity;
     private echo = this.context.createDelay(2);
     private feedback = this.context.createGain();
@@ -41,6 +46,8 @@ export class AquaticAudio {
     private tapeFeedback = this.context.createGain();
     private wow = this.context.createOscillator();
 
+    private arpeggioEcho?: {left: DelayNode; right: DelayNode; loop: GainNode};
+    private arpeggioSource?: GainNode;
     private pads = this.context.createGain();
     private voices = new Set<OscillatorNode>();
 
@@ -123,10 +130,13 @@ export class AquaticAudio {
             clearInterval(this.timer);
             // Fade the old voices together. The shared echo and hall keep ringing.
             const outgoing = this.pads;
+            const outgoingArpeggio = this.arpeggioSource;
             outgoing.gain.setTargetAtTime(0, now, .035);
+            outgoingArpeggio?.gain.setTargetAtTime(0, now, .035);
             for (const voice of this.voices) voice.stop(now + .18);
             this.voices.clear();
-            setTimeout(() => outgoing.disconnect(), 200);
+            setTimeout(() => {outgoing.disconnect(); outgoingArpeggio?.disconnect();}, 200);
+            this.arpeggioSource = undefined;
             this.pads = this.context.createGain();
             this.pads.connect(this.filter);
             this.pads.connect(this.echo);
@@ -162,7 +172,7 @@ export class AquaticAudio {
         const ctx = this.context, start = ctx.currentTime + delay;
         const oscillator = ctx.createOscillator(), envelope = ctx.createGain();
         oscillator.type = watery ? 'triangle' : 'sine';
-        const frequency = 440 * 2 ** ((midi - 69) / 12);
+        const frequency = midiFrequency(midi);
         oscillator.frequency.setValueAtTime(frequency * (watery ? 1.15 : pitchRatio), start);
         oscillator.frequency.exponentialRampToValueAtTime(frequency, start + (pitchRatio > 1.5 ? .065 : .18));
         envelope.gain.setValueAtTime(0, start);
@@ -179,7 +189,7 @@ export class AquaticAudio {
         const ctx = this.context, start = ctx.currentTime + 2;
         const oscillator = ctx.createOscillator(), band = ctx.createBiquadFilter(), envelope = ctx.createGain();
         oscillator.type = 'triangle';
-        oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+        oscillator.frequency.value = midiFrequency(midi);
         band.type = 'bandpass'; band.Q.value = .45;
         band.frequency.setValueAtTime(380, start);
         band.frequency.exponentialRampToValueAtTime(1250, start + 5);
@@ -257,7 +267,7 @@ export class AquaticAudio {
         const ctx = this.context, score = soundscapes[this.style];
         const start = ctx.currentTime + index * score.spread, length = score.period * 1.16;
         const voice = ctx.createOscillator(), veil = ctx.createBiquadFilter(), gain = ctx.createGain();
-        const hz = 440 * 2 ** ((note - 69) / 12);
+        const hz = midiFrequency(note);
         voice.type = score.pad;
         voice.frequency.setValueAtTime(hz * (index % 2 ? .996 : 1.003), start);
         voice.frequency.exponentialRampToValueAtTime(hz, start + length * .72);
@@ -278,10 +288,113 @@ export class AquaticAudio {
         };
         voice.start(start); voice.stop(start + length);
     }
+    private arpeggioDelay(delay: number, feedback: number) {
+        const ctx = this.context;
+        if (!this.arpeggioEcho) {
+            const left = ctx.createDelay(2), right = ctx.createDelay(2), loop = ctx.createGain();
+            left.delayTime.value = delay;
+            right.delayTime.value = delay * 1.03;
+            loop.gain.value = feedback;
+            const wet = ctx.createGain(), cross = ctx.createGain();
+            wet.gain.value = .62;
+            cross.gain.value = .78;
+            const sides = [left, right].map((line, index) => {
+                const lowpass = ctx.createBiquadFilter(), pan = ctx.createStereoPanner();
+                lowpass.type = 'lowpass';
+                lowpass.frequency.value = index ? 1500 : 2100;
+                pan.pan.value = index ? .8 : -.8;
+                line.connect(lowpass).connect(pan).connect(wet);
+                return lowpass;
+            });
+            wet.connect(this.master);
+            sides[0].connect(cross).connect(right);
+            sides[1].connect(loop).connect(left);
+            this.arpeggioEcho = {left, right, loop};
+        }
+        const {left, right, loop} = this.arpeggioEcho;
+        left.delayTime.setTargetAtTime(delay, ctx.currentTime, .35);
+        right.delayTime.setTargetAtTime(delay * 1.03, ctx.currentTime, .35);
+        loop.gain.setTargetAtTime(feedback, ctx.currentTime, .25);
+        if (!this.arpeggioSource) {
+            this.arpeggioSource = ctx.createGain();
+            this.arpeggioSource.connect(left);
+        }
+        return this.arpeggioSource;
+    }
+    private playArpeggio(notes: number[], pattern: Arpeggio, period: number, start: number) {
+        const ctx = this.context, subdivision = period / pattern.steps.length;
+        const echo = this.arpeggioDelay(subdivision * pattern.echoSteps, pattern.feedback);
+        const [dark, bright] = pattern.cutoff;
+        pattern.steps.forEach((degree, slot) => {
+            if (degree === null) return;
+            const hz = midiFrequency(notes[degree % notes.length] + 12 * Math.floor(degree / notes.length));
+            const onset = start + (slot + (slot % 2 ? .07 : 0)) * subdivision;
+            const length = subdivision * pattern.gate;
+            const voice = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+            const pan = ctx.createStereoPanner();
+            const accent = .5 + .5 * Math.cos((slot / pattern.steps.length + this.chord * .19) * 2 * Math.PI);
+            voice.type = pattern.wave;
+            voice.frequency.value = hz;
+            filter.type = 'lowpass';
+            filter.Q.value = .9;
+            filter.frequency.setValueAtTime(dark, onset);
+            filter.frequency.exponentialRampToValueAtTime(dark + (bright - dark) * (.28 + .72 * accent), onset + .025);
+            filter.frequency.exponentialRampToValueAtTime(dark, onset + length);
+            gain.gain.setValueAtTime(0, onset);
+            gain.gain.linearRampToValueAtTime((.017 + .012 * accent) * (pattern.level ?? 1), onset + .008);
+            gain.gain.exponentialRampToValueAtTime(.0001, onset + length);
+            pan.pan.value = .24 * Math.sin(slot * Math.PI / 3);
+            voice.connect(filter).connect(gain).connect(pan).connect(this.pads);
+            gain.connect(echo);
+            this.voices.add(voice);
+            voice.start(onset);
+            voice.stop(onset + length + .025);
+            voice.onended = () => {
+                this.voices.delete(voice);
+                voice.disconnect(); filter.disconnect(); gain.disconnect(); pan.disconnect();
+            };
+        });
+    }
+    private strike(kind: 'zap' | 'clonk', hz: number, volume: number, start: number, into: AudioNode, stereo = 0) {
+        const ctx = this.context, zap = kind === 'zap';
+        const filter = ctx.createBiquadFilter(), pan = ctx.createStereoPanner();
+        filter.type = 'lowpass';
+        filter.Q.value = zap ? 1.15 : .65;
+        filter.frequency.setValueAtTime(zap ? 2390 : 1560, start);
+        filter.frequency.exponentialRampToValueAtTime(zap ? 880 : 560, start + .16);
+        pan.pan.value = stereo;
+        filter.connect(pan).connect(into);
+        const partials = (zap
+            ? [{wave: 'triangle', ratio: 1, duration: .18, volume}, {wave: 'sine', ratio: .72, duration: .095, volume: volume * .28}]
+            : [{wave: 'sine', ratio: 1, duration: .19, volume}, {wave: 'triangle', ratio: 1.53, duration: .068, volume: volume * .52}]) satisfies
+            {wave: OscillatorType; ratio: number; duration: number; volume: number}[];
+        partials.forEach((partial, index) => {
+            const voice = ctx.createOscillator(), gain = ctx.createGain(), pitch = hz * partial.ratio;
+            voice.type = partial.wave;
+            voice.frequency.setValueAtTime(pitch * (zap ? 2.45 : 1.08), start);
+            voice.frequency.exponentialRampToValueAtTime(pitch, start + .025);
+            voice.frequency.exponentialRampToValueAtTime(pitch * (zap ? .72 : .94), start + partial.duration);
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(partial.volume, start + .004);
+            gain.gain.exponentialRampToValueAtTime(.0001, start + partial.duration);
+            voice.connect(gain).connect(filter);
+            if (into === this.pads) this.voices.add(voice);
+            voice.start(start);
+            voice.stop(start + partial.duration + .02);
+            voice.onended = () => {
+                this.voices.delete(voice);
+                voice.disconnect();
+                gain.disconnect();
+                if (index === 0) {filter.disconnect(); pan.disconnect();}
+            };
+        });
+    }
     private playChord() {
         if (this.context.state !== 'running') return;
         const score = soundscapes[this.style];
         const notes = score.chords[this.chord++ % score.chords.length];
+        const start = this.context.currentTime;
+        if ('arpeggio' in score) this.playArpeggio(notes, score.arpeggio, score.period, start);
         if (this.style !== 'lagoon') {
             // Stagger individual swells so their partials move through the hall in waves.
             notes.forEach((note, index) => this.swell(note, index));
@@ -294,8 +407,10 @@ export class AquaticAudio {
             if ('beats' in score) {
                 for (const [slot, interval] of score.beats) {
                     const zap = interval < 0;
-                    this.tone(notes[0] + Math.abs(interval), zap ? .25 : .54,
-                        zap ? .022 : .034, .008, slot * score.period / 16, false, zap ? 1.85 : 1.035);
+                    const hz = midiFrequency(notes[0] + Math.abs(interval) + (zap ? 12 : 7));
+                    const volume = (zap ? .025 : .041) * (slot % 4 === 0 ? 1 : .79);
+                    this.strike(zap ? 'zap' : 'clonk', hz, volume, start + slot * score.period / 16,
+                        this.pads, (slot % 3 - 1) * .32);
                 }
             }
             return;
@@ -312,17 +427,26 @@ export class AquaticAudio {
         this.tone(notes[0] + 19, .23, .008, .009, 5.625, false, 1.85);
         this.tone(notes[0] + (this.chord % 2 ? 12 : 7), .48, .010, .025, 7.3125);
     }
-    effect(aquatic = false) {
+    effect(cue?: AquaticCue) {
         const now = this.context.currentTime;
         if (!this.effects || this.context.state !== 'running' || now - this.lastFx < .12) return;
         this.lastFx = now;
-        this.driftTape(aquatic);
-        if (aquatic) {
-            // A loose pair of midrange droplets; no upward squeal or repeated tune.
+        this.driftTape(!!cue);
+        const {pitch} = soundscapes[this.style].fx;
+        if (cue === 'arrival') {
+            this.strike('clonk', 235 * pitch, .043, now, this.fx, -.32);
+            this.strike('clonk', 355 * pitch, .025, now + .095, this.fx, .36);
+            this.zap(630, .23, .017, .17);
+        } else if (cue === 'hint') {
             const base = 540 + Math.random() * 140;
             this.zap(base, .22, .034);
-            this.zap(base * (.82 + Math.random() * .12), .28, .019, .11 + Math.random() * .08);
-        } else this.zap(500 + Math.random() * 130, .13, .023);
+            this.strike('clonk', base * .72 * pitch, .019, now + .13, this.fx, .38);
+        } else {
+            const variant = this.touchVariation++ % 4;
+            if (variant === 1) this.strike('clonk', 380 * pitch, .027, now, this.fx, -.25);
+            else if (variant === 3) this.strike('zap', 480 * pitch, .022, now, this.fx, .28);
+            else this.zap(500 + Math.random() * 130, .13, .023);
+        }
     }
     private zap(frequency: number, duration: number, volume: number, delay = 0, low = false) {
         const ctx = this.context, start = ctx.currentTime + delay;
@@ -365,7 +489,10 @@ export class AquaticAudio {
         if (!this.effects || this.context.state !== 'running' || now - this.lastFx < .06) return;
         this.lastFx = now;
         this.driftTape(wrong);
-        this.zap((wrong ? 430 : 570) + Math.random() * 110, wrong ? .25 : .16, wrong ? .046 : .035, 0, wrong);
+        if (!wrong && ++this.entryVariation % 3 === 2) {
+            const pitch = soundscapes[this.style].fx.pitch;
+            this.strike('clonk', (365 + Math.random() * 85) * pitch, .038, now, this.fx, -.18);
+        } else this.zap((wrong ? 430 : 570) + Math.random() * 110, wrong ? .25 : .16, wrong ? .046 : .035, 0, wrong);
         if (wrong && this.music && now - this.lastMotif > 12) {
             this.lastMotif = now;
             // Sparse, rotating open intervals follow the current pad's root.

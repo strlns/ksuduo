@@ -1,5 +1,5 @@
 import {createPortal} from 'react-dom';
-import {useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 
 /** Touch-only guard; keyboard activation uses the regular confirmation flow. */
 export function NextHintButton({guarded, disabled, onHint, onHold}: {
@@ -10,60 +10,76 @@ export function NextHintButton({guarded, disabled, onHint, onHold}: {
   const control = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const target = control.current;
-    if (!guarded || disabled || !target) return;
-    // Cancel Safari's native text gesture at its start. Pointer events below
-    // own the countdown and short-tap feedback even without a synthetic click.
+    if (!target) return;
+    // Cancel Safari's text gestures before the tap can select text or open a callout.
+    // Pointer events deliver both short taps and holds without a synthetic click.
     const preventCallout = (event: TouchEvent) => {
       if (event.cancelable && event.touches.length === 1) event.preventDefault();
     };
     target.addEventListener('touchstart', preventCallout, {passive: false});
     return () => target.removeEventListener('touchstart', preventCallout);
-  }, [guarded, disabled]);
-  const completed = useRef(false);
+  }, []);
+  const pointer = useRef<{id: number; x: number; y: number} | null>(null);
+  const suppressPointerClick = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
-  const cancel = () => {clearInterval(timer.current); timer.current = undefined; setRemaining(null);};
-  useEffect(() => {if (disabled || !guarded) cancel();}, [disabled, guarded]);
+  const cancel = useCallback(() => {
+    pointer.current = null;
+    clearInterval(timer.current);
+    timer.current = undefined;
+    setRemaining(null);
+  }, []);
   useEffect(() => {
-    const stop = () => {clearInterval(timer.current); timer.current = undefined; setRemaining(null);};
-    window.addEventListener('blur', stop);
-    document.addEventListener('visibilitychange', stop);
+    cancel();
+    setHelp(false);
+  }, [disabled, guarded, cancel]);
+  useEffect(() => {
+    window.addEventListener('blur', cancel);
+    document.addEventListener('visibilitychange', cancel);
     return () => {
       clearInterval(timer.current);
-      window.removeEventListener('blur', stop);
-      document.removeEventListener('visibilitychange', stop);
+      window.removeEventListener('blur', cancel);
+      document.removeEventListener('visibilitychange', cancel);
     };
-  }, []);
+  }, [cancel]);
   return <span ref={control} className="next-hint-control"
-    onContextMenu={event => {if (guarded || completed.current) event.preventDefault();}}>
-    <button type="button" className={`next-hint-button${remaining !== null ? ' holding' : ''}`}
+    onContextMenu={event => event.preventDefault()}>
+    <button type="button" data-aquatic-cue className={`next-hint-button${remaining !== null ? ' holding' : ''}`}
       disabled={disabled} aria-label={guarded ? 'Next Hint (hold for 2 seconds)' : 'Next Hint'}
       onPointerDown={event => {
-        if (!guarded || event.pointerType === 'mouse' || disabled || timer.current) return;
+        if (event.isPrimary === false || pointer.current) return;
+        suppressPointerClick.current = event.pointerType !== 'mouse';
+        if (!suppressPointerClick.current || disabled) return;
+        pointer.current = {id: event.pointerId, x: event.clientX, y: event.clientY};
         event.currentTarget.setPointerCapture?.(event.pointerId);
-        completed.current = false;
-        setHelp(false); setRemaining(2);
+        setHelp(false);
+        if (!guarded) return;
+        setRemaining(2);
         const started = Date.now();
         timer.current = setInterval(() => {
           const left = Math.max(0, Math.ceil((2000 - (Date.now() - started)) / 1000));
-          setRemaining(left);
-          if (left === 0) {completed.current = true; cancel(); onHold();}
+          if (left === 0) {
+            cancel();
+            onHold();
+          } else setRemaining(left);
         }, 50);
       }}
-      onPointerUp={() => {
-        if (timer.current !== undefined) setHelp(true);
+      onPointerUp={event => {
+        if (!pointer.current || pointer.current.id !== event.pointerId) return;
         cancel();
-      }} onPointerCancel={cancel} onLostPointerCapture={cancel}
+        if (guarded) setHelp(true);
+        else onHint();
+      }}
+      onPointerCancel={event => {if (pointer.current?.id === event.pointerId) cancel();}}
+      onLostPointerCapture={event => {if (pointer.current?.id === event.pointerId) cancel();}}
       onPointerMove={event => {
+        const start = pointer.current;
+        if (!start || start.id !== event.pointerId) return;
         const rect = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) cancel();
+        const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+        if (outside || (!guarded && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10)) cancel();
       }}
       onClick={event => {
-        if (completed.current) {
-          completed.current = false;
-          if (event.detail !== 0) return;
-        }
-        if (guarded && event.detail !== 0) {setHelp(true); return;}
-        onHint();
+        if (event.detail === 0 || !suppressPointerClick.current) onHint();
       }}>Next Hint</button>
     {remaining !== null && createPortal(
       <small className="hold-countdown" role="status">Keep holding · {remaining}s</small>, document.body)}

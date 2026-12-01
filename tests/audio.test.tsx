@@ -3,6 +3,7 @@ import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {AudioControl} from '../src/components/App/AudioControl';
 import {AquaticAudio} from '../src/audio/AquaticAudio';
+import {soundscapes} from '../src/audio/soundscapes';
 
 class Parameter {
     value = 0;
@@ -15,7 +16,7 @@ class Parameter {
 }
 class AudioNode {
     type = '';
-    gain = new Parameter(); frequency = new Parameter(); Q = new Parameter(); delayTime = new Parameter();
+    gain = new Parameter(); frequency = new Parameter(); Q = new Parameter(); delayTime = new Parameter(); pan = new Parameter();
     connect(target: unknown) {return target as AudioNode;}
     disconnect() {}
     start() {}
@@ -29,6 +30,8 @@ class Context extends EventTarget {
     createGain = () => new AudioNode();
     createDelay = () => new AudioNode();
     createBiquadFilter = () => new AudioNode();
+    panners: AudioNode[] = [];
+    createStereoPanner = () => {const node = new AudioNode(); this.panners.push(node); return node;};
     oscillators: AudioNode[] = [];
     createOscillator = () => {const node = new AudioNode(); this.oscillators.push(node); return node;};
     createWaveShaper = () => new AudioNode();
@@ -156,12 +159,13 @@ it('spaces rare melodic additions and only plays them with music enabled', async
     fxOnly.dispose();
 });
 
-it('changes all thirteen scores in one context and restores the choice with sound off', async () => {
+it('changes all scores in one context and restores the choice with sound off', async () => {
     localStorage.removeItem('ksuduo-soundscape');
     const ctx = await enable();
     const picker = screen.getByRole('combobox', {name: 'Soundscape'}) as HTMLSelectElement;
-    expect(picker.options).toHaveLength(13);
-    for (const id of ['shelf', 'trench', 'kelp', 'grotto', 'ballast', 'relay', 'silt', 'moonpool', 'vent', 'hadal', 'choir', 'cable', 'lagoon', 'trench']) {
+    const styles = ['lagoon', 'shelf', 'trench', 'kelp', 'grotto', 'ballast', 'relay', 'silt', 'moonpool', 'vent', 'hadal', 'choir', 'cable', 'halocline', 'prism', 'countercurrent'];
+    expect(Array.from(picker.options, option => option.value)).toEqual(styles);
+    for (const id of [...styles.slice(1), 'lagoon', 'trench']) {
         const before = ctx.oscillators.length;
         fireEvent.change(picker, {target: {value: id}});
         expect(ctx.oscillators.length).toBeGreaterThan(before);
@@ -183,4 +187,38 @@ it('changes all thirteen scores in one context and restores the choice with soun
     expect(restored.disabled).toBe(true);
     expect(restored.value).toBe('kelp');
     localStorage.removeItem('ksuduo-soundscape');
+});
+
+it.each(['lagoon', 'halocline', 'prism', 'countercurrent'] as const)('schedules the %s arpeggio and panned repeats in Music only', async style => {
+    const audio = new AquaticAudio(true, false, undefined, style);
+    await audio.start();
+    const ctx = contexts[0];
+    const notes = soundscapes[style].arpeggio.steps.filter(step => step !== null);
+    const pans = ctx.panners.map(node => node.pan.value);
+    expect(pans).toContain(-.8);
+    expect(pans).toContain(.8);
+    expect(pans.filter(pan => Math.abs(pan) <= .24).length).toBeGreaterThanOrEqual(notes.length);
+    const before = ctx.oscillators.length;
+    ctx.currentTime = 1;
+    audio.effect('hint');
+    audio.entry(false);
+    expect(ctx.oscillators).toHaveLength(before);
+    audio.dispose();
+});
+
+it('gives puzzle arrival, hint and repeated correct entries different voices in FX only', async () => {
+    const audio = new AquaticAudio(false, true);
+    await audio.start();
+    const ctx = contexts[0];
+    const voicesAt = (time: number, play: () => void) => {
+        ctx.currentTime = time;
+        const before = ctx.oscillators.length;
+        play();
+        return ctx.oscillators.slice(before).map(voice => voice.type);
+    };
+    expect(voicesAt(1, () => audio.effect('arrival'))).toEqual(['sine', 'triangle', 'sine', 'triangle', 'triangle', 'sine']);
+    expect(voicesAt(2, () => audio.effect('hint'))).toEqual(['triangle', 'sine', 'sine', 'triangle']);
+    expect(voicesAt(3, () => audio.entry(false))).toEqual(['triangle', 'sine']);
+    expect(voicesAt(4, () => audio.entry(false))).toEqual(['sine', 'triangle']);
+    audio.dispose();
 });

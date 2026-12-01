@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {Button, Tooltip} from '@mui/material';
 import {isStyleId, soundscapes, type StyleId} from '../../audio/soundscapes';
 import {ExpandMoreRounded, GraphicEqRounded, VolumeOffRounded, WavesRounded} from '@mui/icons-material';
-import {AquaticAudio, ENTRY_CUE, AQUATIC_CUE, COMPLETION_SWEEP} from '../../audio/AquaticAudio';
+import {AquaticAudio, ENTRY_CUE, AQUATIC_CUE, COMPLETION_SWEEP, type AquaticCue} from '../../audio/AquaticAudio';
 
 const labels = ['Off', 'Music + FX', 'FX only', 'Music only'];
 export function AudioControl() {
@@ -26,7 +26,7 @@ export function AudioControl() {
         const input = (event: Event) => engine.current?.entry((event as CustomEvent<{wrong:boolean}>).detail.wrong);
         const completion = () => engine.current?.completionSweep();
         document.addEventListener(COMPLETION_SWEEP, completion);
-        const aquatic = () => engine.current?.effect(true);
+        const aquatic = (event: Event) => engine.current?.effect((event as CustomEvent<AquaticCue>).detail);
         document.addEventListener(AQUATIC_CUE, aquatic);
         document.addEventListener('visibilitychange', visibility);
         window.addEventListener('pageshow', visibility);
